@@ -50,6 +50,37 @@ export interface TactileHapticsEngine {
   scrub: (velocity?: number) => void;
 }
 
+export type ExpressiveThumbMode =
+  | "line"
+  | "morph"
+  | "circle"
+  | "clover4"
+  | "cookie6"
+  | "cookie9"
+  | "cookie12"
+  | "sunny"
+  | "softBurst"
+  | "diamond"
+  | "arch"
+  | "heart";
+
+export interface EnhanceRangeOptions {
+  /** Tactile Color hex rendered with crisp refracted glass across track & thumb */
+  hex?: string;
+  /** `"line"` (default pill), any M3E shape name, or `"morph"` to spin-morph across `shapes` */
+  thumb?: ExpressiveThumbMode;
+  /** Shape sequence used when `thumb: "morph"` */
+  shapes?: string[];
+  /** Visual diameter of shape handle in px */
+  thumbSize?: number;
+  /** Peak wave amplitude in px (0 = flat track) */
+  amplitude?: number;
+  /** Peak-to-peak wavelength in px */
+  wavelength?: number;
+  /** Track stroke thickness in px */
+  strokeWidth?: number;
+}
+
 export interface TactileGlassGlobal {
   init: () => void;
   ensureFilters: () => SVGSVGElement | null;
@@ -72,9 +103,18 @@ export interface TactileGlassGlobal {
     phaseRad?: number,
     stepPx?: number
   ) => string;
+  enhanceRange: (inputEl: HTMLInputElement, opts?: EnhanceRangeOptions) => () => void;
+  getTactileRefraction: () => number;
   setTactileRefraction: (level: number) => void;
   hydrateTactileColors: (root?: ParentNode) => void;
   buildTactileColor: (hex: string, isDark?: boolean) => Record<string, string> | null;
+  buildTactileRawDataUri: (
+    hex: string,
+    refractLevel?: number,
+    isDark?: boolean,
+    forText?: boolean,
+    soft?: boolean
+  ) => string;
   buildTactileSvgDataUri: (
     hex: string,
     refractLevel?: number,
