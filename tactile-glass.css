@@ -368,9 +368,9 @@ body.gl-light,
 
 :root {
   --tc-refract: 1;
-  --tc-blur: 10px;
-  --tc-sat: 1.42;
-  --tc-text-sat: 1.45;
+  --tc-blur: 0.5px;
+  --tc-sat: 1.14;
+  --tc-text-sat: 1.12;
   --tc-mesh-alpha: 1;
 }
 
@@ -378,11 +378,11 @@ body.gl-light,
 .tactile-bg,
 [class*="tactile-bg-["],
 [class*="tactile-bg-"] {
-  --tc-base: #c7e2ff;
-  --tc-a: #7db8ff;
-  --tc-b: #90f0d8;
-  --tc-c: #b9a6ff;
-  --tc-ink: #081e3b;
+  --tc-base: #1e88f5;
+  --tc-a: #00c8ff;
+  --tc-b: #3b4eff;
+  --tc-c: #69e8ff;
+  --tc-ink: #ffffff;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -410,18 +410,17 @@ body.gl-light,
 [class*="tactile-bg-"]::after {
   content: "";
   position: absolute;
-  inset: -14px;
+  inset: 0;
   border-radius: inherit;
   pointer-events: none;
   z-index: -1;
-  background:
-    radial-gradient(circle at 18% 22%, var(--tc-a) 0%, transparent 58%),
-    radial-gradient(circle at 84% 78%, var(--tc-b) 0%, transparent 56%),
-    radial-gradient(circle at 72% 16%, var(--tc-c) 0%, transparent 52%),
-    var(--tc-base);
+  background-color: var(--tc-base);
+  background-image: var(--tc-bg-img, var(--tc-bg-blue-vivid));
+  background-size: cover;
+  background-position: 50% 50%;
   opacity: var(--tc-mesh-alpha, 1);
-  filter: url(#gl-refract-chroma) blur(var(--tc-blur, 10px)) saturate(var(--tc-sat, 1.42));
-  -webkit-filter: url(#gl-refract-chroma) blur(var(--tc-blur, 10px)) saturate(var(--tc-sat, 1.42));
+  filter: none;
+  -webkit-filter: none;
   transition: opacity 200ms ease;
 }
 .gl-tactile-bg > *,
@@ -438,19 +437,14 @@ body.gl-light,
 [class*="tactile-text-["],
 [class*="tactile-color-"] {
   --tc-text-base: #1e88f5;
-  --tc-text-a: #00b8ff;
-  --tc-text-b: #356bf2;
-  --tc-text-c: #58d5ff;
+  --tc-text-a: #00c8ff;
+  --tc-text-b: #3b4eff;
+  --tc-text-c: #69e8ff;
   color: transparent !important;
   -webkit-text-fill-color: transparent;
   background-color: var(--tc-text-base);
-  background-image: var(
-    --tc-text-img,
-    radial-gradient(circle at 18% 22%, var(--tc-text-a) 0%, transparent 62%),
-    radial-gradient(circle at 86% 78%, var(--tc-text-b) 0%, transparent 60%),
-    radial-gradient(circle at 68% 12%, var(--tc-text-c) 0%, transparent 54%)
-  );
-  background-size: 100% 100%;
+  background-image: var(--tc-text-img, var(--tc-img-blue));
+  background-size: cover;
   background-position: 50% 50%;
   background-clip: text;
   -webkit-background-clip: text;
@@ -479,7 +473,7 @@ body.gl-light,
   padding: var(--tc-border-w, 2px);
   border-radius: inherit;
   background-image: var(--tc-border-img, var(--tc-border-img-default));
-  background-size: 100% 100%;
+  background-size: cover;
   background-position: 50% 50%;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
@@ -495,49 +489,19 @@ body.gl-light,
 .tactile-border-crimson { --tc-border-img: var(--tc-img-crimson); }
 .tactile-border-primary { --tc-border-img: var(--tc-border-img-default); }
 
-.tactile-bg-blue { --tc-base: #b8dcff; --tc-a: #4e9fff; --tc-b: #53d9ff; --tc-c: #8e9dff; --tc-ink: #072247; }
-:root.gl-dark .tactile-bg-blue, body.gl-dark .tactile-bg-blue, .dark .tactile-bg-blue {
-  --tc-base: #164b8c; --tc-a: #1c74e8; --tc-b: #1094b5; --tc-c: #4c4fc2; --tc-ink: #eaf3ff;
-}
-.tactile-bg-blue-vivid { --tc-base: #1e88f5; --tc-a: #00b8ff; --tc-b: #356bf2; --tc-c: #58d5ff; --tc-ink: #ffffff; }
-:root.gl-dark .tactile-bg-blue-vivid, body.gl-dark .tactile-bg-blue-vivid, .dark .tactile-bg-blue-vivid {
-  --tc-base: #1769c7; --tc-a: #0c99d9; --tc-b: #304fc9; --tc-c: #36a9db; --tc-ink: #ffffff;
-}
-.tactile-bg-green { --tc-base: #bcefd7; --tc-a: #4ed192; --tc-b: #8ae678; --tc-c: #4ccdc5; --tc-ink: #083320; }
-:root.gl-dark .tactile-bg-green, body.gl-dark .tactile-bg-green, .dark .tactile-bg-green {
-  --tc-base: #13573b; --tc-a: #1a8756; --tc-b: #498c35; --tc-c: #157d7a; --tc-ink: #e5fbf0;
-}
-.tactile-bg-violet { --tc-base: #dfd5ff; --tc-a: #a188ff; --tc-b: #74a9ff; --tc-c: #df8cff; --tc-ink: #22144b; }
-:root.gl-dark .tactile-bg-violet, body.gl-dark .tactile-bg-violet, .dark .tactile-bg-violet {
-  --tc-base: #3c2c73; --tc-a: #674bc4; --tc-b: #3d63b8; --tc-c: #8c48ab; --tc-ink: #f1ecff;
-}
-.tactile-bg-coral { --tc-base: #ffd8d1; --tc-a: #ff9485; --tc-b: #ffc47d; --tc-c: #ff8fb9; --tc-ink: #47140e; }
-:root.gl-dark .tactile-bg-coral, body.gl-dark .tactile-bg-coral, .dark .tactile-bg-coral {
-  --tc-base: #6e2a24; --tc-a: #a84239; --tc-b: #a36529; --tc-c: #9e3d63; --tc-ink: #ffece9;
-}
-.tactile-bg-crimson { --tc-base: #f20000; --tc-a: #ff5722; --tc-b: #ff006a; --tc-c: #c9004f; --tc-ink: #ffffff; }
+.tactile-bg-blue       { --tc-base: #60a5fa; --tc-bg-img: var(--tc-bg-blue);       --tc-ink: #ffffff; }
+.tactile-bg-blue-vivid { --tc-base: #1e88f5; --tc-bg-img: var(--tc-bg-blue-vivid); --tc-ink: #ffffff; }
+.tactile-bg-green      { --tc-base: #0d9f6e; --tc-bg-img: var(--tc-bg-green);      --tc-ink: #ffffff; }
+.tactile-bg-violet     { --tc-base: #7c3aed; --tc-bg-img: var(--tc-bg-violet);     --tc-ink: #ffffff; }
+.tactile-bg-coral      { --tc-base: #ea580c; --tc-bg-img: var(--tc-bg-coral);      --tc-ink: #ffffff; }
+.tactile-bg-crimson    { --tc-base: #f20000; --tc-bg-img: var(--tc-bg-crimson);    --tc-ink: #ffffff; }
 
-.tactile-color-blue { --tc-text-img: var(--tc-img-blue); --tc-text-base: #1e88f5; --tc-text-a: #00b8ff; --tc-text-b: #356bf2; --tc-text-c: #58d5ff; }
-:root.gl-dark .tactile-color-blue, body.gl-dark .tactile-color-blue, .dark .tactile-color-blue {
-  --tc-text-base: #72b0ff; --tc-text-a: #5ce0ff; --tc-text-b: #9e8cff; --tc-text-c: #5eead4;
-}
-.tactile-color-green { --tc-text-img: var(--tc-img-green); --tc-text-base: #0d9f6e; --tc-text-a: #00d4aa; --tc-text-b: #26c44f; --tc-text-c: #34d9e8; }
-:root.gl-dark .tactile-color-green, body.gl-dark .tactile-color-green, .dark .tactile-color-green {
-  --tc-text-base: #5ee8a7; --tc-text-a: #67e8f9; --tc-text-b: #bef264; --tc-text-c: #34d399;
-}
-.tactile-color-violet { --tc-text-img: var(--tc-img-violet); --tc-text-base: #7c3aed; --tc-text-a: #4f7cff; --tc-text-b: #d946ef; --tc-text-c: #9a82ff; }
-:root.gl-dark .tactile-color-violet, body.gl-dark .tactile-color-violet, .dark .tactile-color-violet {
-  --tc-text-base: #b79eff; --tc-text-a: #93c5fd; --tc-text-b: #f0abfc; --tc-text-c: #c4b5fd;
-}
-.tactile-color-coral { --tc-text-img: var(--tc-img-coral); --tc-text-base: #ea580c; --tc-text-a: #ffb020; --tc-text-b: #f43f5e; --tc-text-c: #ff8e53; }
-:root.gl-dark .tactile-color-coral, body.gl-dark .tactile-color-coral, .dark .tactile-color-coral {
-  --tc-text-base: #ff9c8f; --tc-text-a: #fcd34d; --tc-text-b: #f9a8d4; --tc-text-c: #fda4af;
-}
-.tactile-color-crimson { --tc-text-img: var(--tc-img-crimson); --tc-text-base: #f20000; --tc-text-a: #ff5a1f; --tc-text-b: #e6006f; --tc-text-c: #ff8c3b; }
-:root.gl-dark .tactile-color-crimson, body.gl-dark .tactile-color-crimson, .dark .tactile-color-crimson {
-  --tc-text-base: #ff5454; --tc-text-a: #ff9b42; --tc-text-b: #ff5da2; --tc-text-c: #ff6b6b;
-}
-.tactile-color-primary { --tc-text-img: var(--tc-img-primary); --tc-text-base: hsl(var(--gl-seed-h), 72%, 44%); --tc-text-a: hsl(calc(var(--gl-seed-h) - 26), 86%, 50%); --tc-text-b: hsl(calc(var(--gl-seed-h) + 32), 82%, 48%); --tc-text-c: hsl(calc(var(--gl-seed-h) - 48), 78%, 52%); }
+.tactile-color-blue    { --tc-text-img: var(--tc-img-blue);    --tc-text-base: #1e88f5; }
+.tactile-color-green   { --tc-text-img: var(--tc-img-green);   --tc-text-base: #0d9f6e; }
+.tactile-color-violet  { --tc-text-img: var(--tc-img-violet);  --tc-text-base: #7c3aed; }
+.tactile-color-coral   { --tc-text-img: var(--tc-img-coral);   --tc-text-base: #ea580c; }
+.tactile-color-crimson { --tc-text-img: var(--tc-img-crimson); --tc-text-base: #f20000; }
+.tactile-color-primary { --tc-text-img: var(--tc-img-primary); --tc-text-base: hsl(var(--gl-seed-h), 72%, 44%); }
 
 /* Subtle flat frosted bar with zero 3D outline */
 .gl-flat-frost {
@@ -1012,6 +976,57 @@ html, body { overflow-x: clip; }
 @keyframes gl-surface-enter {
   from { opacity: 0; }
   to   { opacity: 1; }
+}
+
+/* Expressive Range & Progress Wrapper (enhanced automatically by TactileGlass.enhanceRange) */
+.gl-range-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 28px;
+  touch-action: none;
+  user-select: none;
+}
+.gl-range-wrap > svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.gl-range-wrap > input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+.gl-progress {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(128, 134, 152, 0.24);
+}
+.gl-progress::-webkit-progress-bar {
+  background: rgba(128, 134, 152, 0.24);
+  border-radius: 999px;
+}
+.gl-progress::-webkit-progress-value {
+  background-image: var(--tc-bg-img, var(--tc-bg-blue-vivid));
+  background-size: cover;
+  border-radius: 999px;
+}
+.gl-progress::-moz-progress-bar {
+  background-image: var(--tc-bg-img, var(--tc-bg-blue-vivid));
+  background-size: cover;
+  border-radius: 999px;
 }
 
 @media (prefers-reduced-motion: reduce) {
