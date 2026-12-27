@@ -19,8 +19,8 @@
     "gl-refract-strong": { baseFrequency: "0.015 0.014", numOctaves: 3, seed: 42, blur: 1.6, scale: 102, prism: false },
     "gl-refract-wave":   { baseFrequency: "0.004 0.026", numOctaves: 2, seed: 7,  blur: 1.8, scale: 50,  prism: false },
     "gl-refract-prism":  { baseFrequency: "0.01 0.014",  numOctaves: 2, seed: 64, blur: 1.8, scale: 68,  prism: true  },
-    "gl-refract-chroma":     { baseFrequency: "0.014 0.018", numOctaves: 2, seed: 31, blur: 2.2, scale: 30,  prism: true,  spread: 12, pad: 16 },
-    "gl-refract-color-lens": { baseFrequency: "0.01 0.015",  numOctaves: 2, seed: 19, blur: 2.6, scale: 38,  prism: false, pad: 14 },
+    "gl-refract-chroma":     { baseFrequency: "0.016 0.032", numOctaves: 2, seed: 31, blur: 1.3, scale: 20,  prism: true,  spread: 16, pad: 20, postBlur: 0.7, saturate: 1.36 },
+    "gl-refract-color-lens": { baseFrequency: "0.016 0.028", numOctaves: 2, seed: 19, blur: 1.2, scale: 32,  prism: false, pad: 16 },
   };
 
   // M3 Expressive Shape Generator (35-shape family paths in normalized 0..100 viewBox)
@@ -149,6 +149,21 @@
         blendRGB.setAttribute("mode", "screen");
 
         filter.append(dispR, dispG, dispB, isoR, isoG, isoB, blendRG, blendRGB);
+        if (cfg.postBlur) {
+          blendRGB.setAttribute("result", "rgb");
+          const pBlur = document.createElementNS(NS, "feGaussianBlur");
+          pBlur.setAttribute("in", "rgb");
+          pBlur.setAttribute("stdDeviation", String(cfg.postBlur));
+          pBlur.setAttribute("result", "crisp");
+          filter.appendChild(pBlur);
+          if (cfg.saturate) {
+            const sat = document.createElementNS(NS, "feColorMatrix");
+            sat.setAttribute("in", "crisp");
+            sat.setAttribute("type", "saturate");
+            sat.setAttribute("values", String(cfg.saturate));
+            filter.appendChild(sat);
+          }
+        }
       } else {
         const disp = document.createElementNS(NS, "feDisplacementMap");
         disp.setAttribute("in", "SourceGraphic");
@@ -587,12 +602,12 @@
   const TC_BORDER_RE = /^tactile-border-\[(#[0-9a-f]{3,6})\]$/i;
 
   const TC_CURATED = {
-    "#1e88f5": { a: "#00b8ff", b: "#356bf2", c: "#58d5ff", ink: "#ffffff" },
-    "#1d6bf3": { a: "#00b8ff", b: "#4b4ef5", c: "#52dcff", ink: "#ffffff" },
-    "#f20000": { a: "#ff5a1f", b: "#e6006f", c: "#ff8c3b", ink: "#ffffff" },
-    "#7c3aed": { a: "#4f7cff", b: "#d946ef", c: "#9a82ff", ink: "#ffffff" },
-    "#0d9f6e": { a: "#00d4aa", b: "#26c44f", c: "#34d9e8", ink: "#ffffff" },
-    "#ea580c": { a: "#ffb020", b: "#f43f5e", c: "#ff8e53", ink: "#ffffff" },
+    "#1e88f5": { deep: "#0b47a8", a: "#00c8ff", b: "#3b4eff", c: "#69e8ff", caustic: "#e0f7ff", ink: "#ffffff" },
+    "#1d6bf3": { deep: "#0c3f9e", a: "#00c2ff", b: "#5046f7", c: "#67e2ff", caustic: "#def5ff", ink: "#ffffff" },
+    "#f20000": { deep: "#8c0020", a: "#ff661a", b: "#e8006e", c: "#ffae3d", caustic: "#ffe6d1", ink: "#ffffff" },
+    "#7c3aed": { deep: "#3d1296", a: "#3888ff", b: "#e03ef0", c: "#a394ff", caustic: "#f2e8ff", ink: "#ffffff" },
+    "#0d9f6e": { deep: "#045740", a: "#00e0b8", b: "#2ecc40", c: "#3ee8f5", caustic: "#dcfff4", ink: "#ffffff" },
+    "#ea580c": { deep: "#8f2700", a: "#ffc11f", b: "#f72c64", c: "#ff9a52", caustic: "#fff0d6", ink: "#ffffff" },
   };
 
   let tcRefraction = 1;
@@ -637,46 +652,60 @@
     const [h, s, l] = tcRgbToHsl(r, g, b);
     const lum = tcLum(r, g, b);
     const cur = TC_CURATED[hex];
-    const sat = s < 10 ? s : tcClamp(s + 14, 72, 100);
-    const a = cur ? cur.a : tcHsl(h - 30, sat, tcClamp(l + (lum > 0.52 ? -6 : 12), 34, 80));
-    const bCol = cur ? cur.b : tcHsl(h + 34, sat, tcClamp(l + (lum > 0.52 ? -10 : -4), 30, 74));
-    const c = cur ? cur.c : tcHsl(h - 50, tcClamp(sat, 62, 100), tcClamp(l + (lum > 0.52 ? 4 : 18), 40, 86));
-    const ink = (cur && cur.ink) || (lum > 0.52 ? tcHsl(h, tcClamp(s * 0.55, 14, 48), 14) : "#ffffff");
-    const textL = isDark ? tcClamp(l + 18, 62, 82) : tcClamp(l, 38, 56);
-    const textSat = s < 10 ? s : tcClamp(s + 16, 76, 100);
+    const sat = s < 10 ? s : tcClamp(s + 16, 74, 100);
+    const deep = (cur && cur.deep) || tcHsl(h + 14, tcClamp(sat, 62, 100), tcClamp(l - 22, 14, 42));
+    const a = (cur && cur.a) || tcHsl(h - 32, sat, tcClamp(l + (lum > 0.52 ? -4 : 14), 38, 78));
+    const bCol = (cur && cur.b) || tcHsl(h + 36, sat, tcClamp(l + (lum > 0.52 ? -8 : -4), 32, 68));
+    const c = (cur && cur.c) || tcHsl(h - 48, tcClamp(sat, 68, 100), tcClamp(l + 18, 48, 86));
+    const caustic = (cur && cur.caustic) || tcHsl(h - 18, tcClamp(sat * 0.75, 42, 95), tcClamp(l + 38, 84, 96));
+    const ink = (cur && cur.ink) || (lum > 0.54 ? tcHsl(h, tcClamp(s * 0.55, 14, 48), 12) : "#ffffff");
+    const textL = isDark ? tcClamp(l + 18, 60, 78) : tcClamp(l, 36, 52);
+    const textSat = s < 10 ? s : tcClamp(s + 18, 78, 100);
     return {
-      base: hex, a, b: bCol, c, ink,
+      base: hex, deep, a, b: bCol, c, caustic, ink,
       textBase: isDark ? tcHsl(h, textSat, textL) : (cur ? hex : tcHsl(h, textSat, textL)),
-      textA: isDark ? tcHsl(h - 30, textSat, tcClamp(textL + 10, 62, 88)) : a,
-      textB: isDark ? tcHsl(h + 34, textSat, tcClamp(textL - 2, 56, 84)) : bCol,
-      textC: isDark ? tcHsl(h - 50, textSat, tcClamp(textL + 12, 66, 90)) : c,
+      textDeep: isDark ? tcHsl(h + 12, textSat, tcClamp(textL - 22, 34, 58)) : deep,
+      textA: isDark ? tcHsl(h - 30, textSat, tcClamp(textL + 10, 62, 86)) : a,
+      textB: isDark ? tcHsl(h + 34, textSat, tcClamp(textL - 6, 46, 74)) : bCol,
+      textC: isDark ? tcHsl(h - 46, textSat, tcClamp(textL + 14, 68, 90)) : c,
+      textCaustic: isDark ? tcHsl(h - 12, 85, 95) : caustic,
     };
   }
 
-  function buildTactileSvgDataUri(rawHex, level = tcRefraction, isDark = false, forText = true) {
+  function buildTactileRawDataUri(rawHex, level = tcRefraction, isDark = false, forText = true, soft = false) {
     const t = buildTactileColor(rawHex, isDark);
-    if (!t) return "none";
+    if (!t) return "";
     const step = Math.round(tcClamp(level, 0, 2) * 20) / 20;
-    const key = `${t.base}|${step}|${isDark ? 1 : 0}|${forText ? 1 : 0}`;
+    const key = `raw|${t.base}|${step}|${isDark ? 1 : 0}|${forText ? 1 : 0}|${soft ? 1 : 0}`;
     if (tcUriCache.has(key)) return tcUriCache.get(key);
     const base = forText ? t.textBase : t.base;
+    const deep = forText ? t.textDeep : t.deep;
     const a = forText ? t.textA : t.a;
     const b = forText ? t.textB : t.b;
     const c = forText ? t.textC : t.c;
+    const caustic = forText ? t.textCaustic : t.caustic;
     let svg;
     if (step <= 0.02) {
-      svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" preserveAspectRatio="none"><rect width="240" height="120" fill="${base}"/></svg>`;
+      svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" preserveAspectRatio="xMidYMid slice"><rect width="320" height="160" fill="${base}"/></svg>`;
     } else {
-      const sR = Math.round(42 * step), sG = Math.round(30 * step), sB = Math.round(18 * step);
-      const nBlur = (0.5 + 1.8 * Math.min(1.4, step)).toFixed(2);
-      const cBlur = Math.min(16, 6 + step * 5).toFixed(1);
-      const sat = (1.1 + step * 0.34).toFixed(2);
-      svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" preserveAspectRatio="none"><defs><radialGradient id="ga" cx="18%" cy="22%" r="64%"><stop offset="0%" stop-color="${a}"/><stop offset="100%" stop-color="${a}" stop-opacity="0"/></radialGradient><radialGradient id="gb" cx="84%" cy="78%" r="62%"><stop offset="0%" stop-color="${b}"/><stop offset="100%" stop-color="${b}" stop-opacity="0"/></radialGradient><radialGradient id="gc" cx="72%" cy="16%" r="58%"><stop offset="0%" stop-color="${c}"/><stop offset="100%" stop-color="${c}" stop-opacity="0"/></radialGradient><filter id="rf" x="-22%" y="-22%" width="144%" height="144%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.014 0.018" numOctaves="2" seed="31" result="n"/><feGaussianBlur in="n" stdDeviation="${nBlur}" result="ns"/><feDisplacementMap in="SourceGraphic" in2="ns" scale="${sR}" xChannelSelector="R" yChannelSelector="G" result="dR"/><feDisplacementMap in="SourceGraphic" in2="ns" scale="${sG}" xChannelSelector="R" yChannelSelector="G" result="dG"/><feDisplacementMap in="SourceGraphic" in2="ns" scale="${sB}" xChannelSelector="R" yChannelSelector="G" result="dB"/><feColorMatrix in="dR" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="r"/><feColorMatrix in="dG" values="0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0" result="g"/><feColorMatrix in="dB" values="0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0" result="bl"/><feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="bl" mode="screen" result="rgb"/><feGaussianBlur in="rgb" stdDeviation="${cBlur}"/><feColorMatrix type="saturate" values="${sat}"/></filter></defs><rect width="240" height="120" fill="${base}"/><g filter="url(#rf)"><rect x="-28" y="-28" width="296" height="176" fill="${base}"/><rect x="-28" y="-28" width="296" height="176" fill="url(#ga)"/><rect x="-28" y="-28" width="296" height="176" fill="url(#gb)"/><rect x="-28" y="-28" width="296" height="176" fill="url(#gc)"/></g></svg>`;
+      const sR = Math.round(36 * step), sG = Math.round(20 * step), sB = Math.round(5 * step);
+      const nBlur = (0.75 + 0.55 * Math.min(1.4, step)).toFixed(2);
+      const postBlur = (0.35 + 0.35 * Math.min(1.4, step)).toFixed(2);
+      const sat = (1.16 + step * 0.2).toFixed(2);
+      const facetOp = tcClamp((soft ? 0.36 : 0.68) * Math.min(1.15, 0.45 + step * 0.55), 0.16, 0.92).toFixed(2);
+      const veinOp = tcClamp((soft ? 0.34 : 0.62) * Math.min(1.2, 0.38 + step * 0.58), 0.14, 0.88).toFixed(2);
+      const fluteOp = tcClamp((soft ? 0.14 : 0.26) * Math.min(1.1, 0.4 + step * 0.5), 0.06, 0.4).toFixed(2);
+      svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${deep}"/><stop offset="48%" stop-color="${base}"/><stop offset="100%" stop-color="${b}"/></linearGradient><linearGradient id="fc" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="${a}" stop-opacity="0.95"/><stop offset="52%" stop-color="${c}" stop-opacity="0.72"/><stop offset="100%" stop-color="${caustic}" stop-opacity="0.9"/></linearGradient><linearGradient id="cs" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="${caustic}" stop-opacity="0"/><stop offset="32%" stop-color="${caustic}" stop-opacity="0.95"/><stop offset="68%" stop-color="${c}" stop-opacity="0.88"/><stop offset="100%" stop-color="${caustic}" stop-opacity="0"/></linearGradient><filter id="rf" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.016 0.032" numOctaves="2" seed="31" result="n"/><feGaussianBlur in="n" stdDeviation="${nBlur}" result="ns"/><feDisplacementMap in="SourceGraphic" in2="ns" scale="${sR}" xChannelSelector="R" yChannelSelector="G" result="dR"/><feDisplacementMap in="SourceGraphic" in2="ns" scale="${sG}" xChannelSelector="R" yChannelSelector="G" result="dG"/><feDisplacementMap in="SourceGraphic" in2="ns" scale="${sB}" xChannelSelector="R" yChannelSelector="G" result="dB"/><feColorMatrix in="dR" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="r"/><feColorMatrix in="dG" values="0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0" result="g"/><feColorMatrix in="dB" values="0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0" result="bl"/><feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="bl" mode="screen" result="rgb"/><feGaussianBlur in="rgb" stdDeviation="${postBlur}"/><feColorMatrix type="saturate" values="${sat}"/></filter></defs><rect width="320" height="160" fill="${base}"/><g filter="url(#rf)"><rect x="-51" y="-35" width="422" height="230" fill="url(#bg)"/><polygon points="-10,175 118,-20 176,-20 62,175" fill="${deep}" opacity="${facetOp}"/><polygon points="56,175 162,-20 226,-20 128,175" fill="url(#fc)" opacity="${facetOp}"/><polygon points="160,175 266,-20 336,-20 232,175" fill="${a}" opacity="${facetOp}"/><polygon points="216,175 304,-20 350,-20 274,175" fill="${deep}" opacity="${(Number(facetOp) * 0.85).toFixed(2)}"/><g opacity="${fluteOp}" fill="none" stroke="${caustic}" stroke-width="2.6"><line x1="24" y1="-18" x2="-4" y2="178"/><line x1="64" y1="-18" x2="36" y2="178"/><line x1="108" y1="-18" x2="80" y2="178"/><line x1="154" y1="-18" x2="126" y2="178"/><line x1="202" y1="-18" x2="174" y2="178"/><line x1="248" y1="-18" x2="220" y2="178"/><line x1="292" y1="-18" x2="264" y2="178"/></g><g opacity="${veinOp}" fill="none" stroke-linecap="round"><path d="M -18 116 C 62 28, 138 148, 226 44 S 302 72, 342 18" stroke="url(#cs)" stroke-width="6.5"/><path d="M -10 52 C 72 132, 156 12, 254 112 S 312 88, 344 138" stroke="${caustic}" stroke-width="3.2" opacity="0.9"/><path d="M -14 148 C 94 84, 192 158, 340 56" stroke="${c}" stroke-width="4.8" opacity="0.86"/><path d="M 20 -14 C 98 74, 188 -4, 286 168" stroke="${deep}" stroke-width="7.0" opacity="0.48"/></g></g></svg>`;
     }
-    const uri = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-    if (tcUriCache.size > 80) tcUriCache.clear();
-    tcUriCache.set(key, uri);
-    return uri;
+    const rawUri = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+    if (tcUriCache.size > 120) tcUriCache.clear();
+    tcUriCache.set(key, rawUri);
+    return rawUri;
+  }
+
+  function buildTactileSvgDataUri(rawHex, level = tcRefraction, isDark = false, forText = true) {
+    const raw = buildTactileRawDataUri(rawHex, level, isDark, forText, false);
+    return raw ? `url("${raw}")` : "none";
   }
 
   function tcSeedHex() {
@@ -697,6 +726,12 @@
     tcSetVar(root, "--tc-img-coral", buildTactileSvgDataUri("#ea580c", level, isDark, true));
     tcSetVar(root, "--tc-img-crimson", buildTactileSvgDataUri("#f20000", level, isDark, true));
     tcSetVar(root, "--tc-border-img-default", buildTactileSvgDataUri(p, level, isDark, false));
+    tcSetVar(root, "--tc-bg-blue", buildTactileSvgDataUri("#60a5fa", level, isDark, false));
+    tcSetVar(root, "--tc-bg-blue-vivid", buildTactileSvgDataUri("#1e88f5", level, isDark, false));
+    tcSetVar(root, "--tc-bg-green", buildTactileSvgDataUri("#0d9f6e", level, isDark, false));
+    tcSetVar(root, "--tc-bg-violet", buildTactileSvgDataUri("#7c3aed", level, isDark, false));
+    tcSetVar(root, "--tc-bg-coral", buildTactileSvgDataUri("#ea580c", level, isDark, false));
+    tcSetVar(root, "--tc-bg-crimson", buildTactileSvgDataUri("#f20000", level, isDark, false));
   }
 
   function hydrateTactileColorEl(el, isDark) {
@@ -723,6 +758,7 @@
         tcSetVar(el, "--tc-b", t.b);
         tcSetVar(el, "--tc-c", t.c);
         tcSetVar(el, "--tc-ink", t.ink);
+        tcSetVar(el, "--tc-bg-img", buildTactileSvgDataUri(t.base, tcRefraction, isDark, false));
       }
     }
     if (colHex) {
@@ -756,6 +792,10 @@
     root.querySelectorAll && root.querySelectorAll('[class*="tactile-bg-["], [class*="tactile-color-["], [class*="tactile-text-["], [class*="tactile-border-["], [data-tactile-bg], [data-tactile-color], [data-tactile-border]').forEach((el) => hydrateTactileColorEl(el, isDark));
   }
 
+  function getTactileRefraction() {
+    return tcRefraction;
+  }
+
   function setTactileRefraction(level = 1) {
     if (typeof document === "undefined") return;
     const v = tcClamp(Number(level) || 0, 0, 2);
@@ -763,8 +803,8 @@
     const root = document.documentElement;
     const isDark = tcIsDark();
     tcSetVar(root, "--tc-refract", v.toFixed(2));
-    tcSetVar(root, "--tc-blur", `${(v * 10).toFixed(1)}px`);
-    tcSetVar(root, "--tc-sat", (1 + v * 0.42).toFixed(2));
+    tcSetVar(root, "--tc-blur", `${(v * 0.5).toFixed(2)}px`);
+    tcSetVar(root, "--tc-sat", (1 + v * 0.14).toFixed(2));
     tcSetVar(root, "--tc-text-sat", (1 + v * 0.12).toFixed(2));
     tcSetVar(root, "--tc-mesh-alpha", tcClamp(v, 0, 1).toFixed(2));
     tcUpdatePresets(v, isDark);
@@ -773,16 +813,20 @@
     const chroma = document.getElementById("gl-refract-chroma");
     if (chroma) {
       const maps = chroma.querySelectorAll("feDisplacementMap");
-      if (maps[0]) maps[0].setAttribute("scale", String(Math.round(42 * v)));
-      if (maps[1]) maps[1].setAttribute("scale", String(Math.round(30 * v)));
-      if (maps[2]) maps[2].setAttribute("scale", String(Math.round(18 * v)));
-      const blur = chroma.querySelector("feGaussianBlur");
-      if (blur) blur.setAttribute("stdDeviation", (0.4 + 1.8 * Math.min(1.4, v)).toFixed(2));
+      if (maps[0]) maps[0].setAttribute("scale", String(Math.round(36 * v)));
+      if (maps[1]) maps[1].setAttribute("scale", String(Math.round(20 * v)));
+      if (maps[2]) maps[2].setAttribute("scale", String(Math.round(5 * v)));
+      const blurs = chroma.querySelectorAll("feGaussianBlur");
+      if (blurs[0]) blurs[0].setAttribute("stdDeviation", (0.75 + 0.55 * Math.min(1.4, v)).toFixed(2));
+      if (blurs[1]) blurs[1].setAttribute("stdDeviation", (0.35 + 0.35 * Math.min(1.4, v)).toFixed(2));
     }
     const lens = document.getElementById("gl-refract-color-lens");
     if (lens) {
       const map = lens.querySelector("feDisplacementMap");
-      if (map) map.setAttribute("scale", String(Math.round(38 * v)));
+      if (map) map.setAttribute("scale", String(Math.round(32 * v)));
+    }
+    if (typeof window !== "undefined" && typeof CustomEvent === "function") {
+      window.dispatchEvent(new CustomEvent("tactile-refraction-change", { detail: v }));
     }
   }
 
@@ -812,10 +856,96 @@
 
   const sheet = createSheetEngine();
 
+  function enhanceRange(inputEl, opts = {}) {
+    if (!inputEl || inputEl.tagName !== "INPUT" || inputEl.type !== "range") return () => {};
+    if (inputEl._glRangeCleanup) return inputEl._glRangeCleanup;
+    const hex = opts.hex || inputEl.dataset.glColor || "#1e88f5";
+    const thumb = opts.thumb || inputEl.dataset.glThumb || "line";
+    const shapeSet = opts.shapes || ["clover4", "cookie9", "softBurst", "diamond", "sunny"];
+    const thumbSize = Number(opts.thumbSize || inputEl.dataset.glThumbSize || 20);
+    const amp = Number(opts.amplitude ?? inputEl.dataset.glAmplitude ?? 0);
+    const wavelength = Number(opts.wavelength || 28);
+    const sw = Number(opts.strokeWidth || 4);
+
+    const wrap = document.createElement("div");
+    wrap.className = "gl-range-wrap";
+    const svgH = Math.max(26, thumb === "line" ? 26 : thumbSize + 8);
+    wrap.style.height = svgH + "px";
+    inputEl.parentNode && inputEl.parentNode.insertBefore(wrap, inputEl);
+    wrap.appendChild(inputEl);
+
+    const maskId = "gl-rng-" + Math.random().toString(36).slice(2, 9);
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("aria-hidden", "true");
+    wrap.insertBefore(svg, inputEl);
+
+    const draw = () => {
+      const w = Math.max(80, wrap.clientWidth || 240);
+      const cy = svgH / 2;
+      const min = Number(inputEl.min || 0);
+      const max = Number(inputEl.max || 100);
+      const val = Number(inputEl.value || 0);
+      const p = tcClamp((val - min) / ((max - min) || 1), 0, 1);
+      const isShape = thumb !== "line";
+      const padX = isShape ? thumbSize * 0.5 : 2.5;
+      const ax = padX + p * Math.max(1, w - padX * 2);
+      const waveEnd = Math.max(0, ax - padX - 3.3);
+      const trackStart = Math.min(w, ax + padX + 5);
+      const rawUri = buildTactileRawDataUri(hex, tcRefraction, tcIsDark(), false, false);
+      const activeD = waveEnd > 4 ? wavyPath(waveEnd, cy, amp, wavelength, 0, 2.5) : "";
+
+      let thumbMarkup = "";
+      if (isShape) {
+        const idx = thumb === "morph" ? Math.min(shapeSet.length - 1, Math.floor(p * shapeSet.length)) : 0;
+        const shapeName = thumb === "morph" ? shapeSet[idx] : thumb;
+        const d = SHAPE_PATHS[shapeName] || SHAPE_PATHS.cookie9;
+        const angle = thumb === "morph" ? (p * 270).toFixed(1) : "0";
+        const sc = (thumbSize / 100).toFixed(4);
+        thumbMarkup = `<path d="${d}" transform="translate(${(ax - thumbSize / 2).toFixed(1)}, ${(cy - thumbSize / 2).toFixed(1)}) scale(${sc}) rotate(${angle} 50 50)" fill="#fff"/>`;
+      } else {
+        thumbMarkup = `<rect x="${Math.max(0, Math.min(w - 5, ax - 2.5)).toFixed(1)}" y="${(cy - 10).toFixed(1)}" width="5" height="20" rx="2.5" fill="#fff"/>`;
+      }
+
+      svg.setAttribute("viewBox", `0 0 ${w} ${svgH}`);
+      svg.innerHTML = [
+        trackStart < w - 2 ? `<line x1="${trackStart.toFixed(1)}" y1="${cy}" x2="${(w - sw * 0.5).toFixed(1)}" y2="${cy}" stroke="rgba(128,134,152,0.28)" stroke-width="${sw}" stroke-linecap="round"/>` : "",
+        `<defs><mask id="${maskId}">`,
+        activeD ? `<path d="${activeD}" fill="none" stroke="#fff" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>` : "",
+        p < 0.96 ? `<circle cx="${(w - sw * 0.6).toFixed(1)}" cy="${cy}" r="${(sw * 0.55).toFixed(1)}" fill="#fff"/>` : "",
+        thumbMarkup,
+        `</mask></defs>`,
+        `<g mask="url(#${maskId})"><image href="${rawUri}" x="-6" y="-6" width="${w + 12}" height="${svgH + 12}" preserveAspectRatio="xMidYMid slice"/></g>`,
+      ].join("");
+    };
+
+    const onInput = () => draw();
+    const onRefract = () => draw();
+    inputEl.addEventListener("input", onInput);
+    window.addEventListener("tactile-refraction-change", onRefract);
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(draw) : null;
+    if (ro) ro.observe(wrap);
+    draw();
+
+    const cleanup = () => {
+      inputEl.removeEventListener("input", onInput);
+      window.removeEventListener("tactile-refraction-change", onRefract);
+      if (ro) ro.disconnect();
+      delete inputEl._glRangeCleanup;
+    };
+    inputEl._glRangeCleanup = cleanup;
+    return cleanup;
+  }
+
+  function bindRanges(root = document) {
+    if (!root.querySelectorAll) return;
+    root.querySelectorAll('input[type="range"][data-gl-thumb]').forEach((el) => enhanceRange(el));
+  }
+
   function init() {
     ensureFilters();
     bindDeclarative();
     startTactileColorObserver();
+    bindRanges();
   }
 
   function shouldIgnoreSheetTrigger(target) {
@@ -872,9 +1002,12 @@
     shouldIgnoreSheetTrigger,
     clampMenu,
     wavyPath,
+    enhanceRange,
+    getTactileRefraction,
     setTactileRefraction,
     hydrateTactileColors,
     buildTactileColor,
+    buildTactileRawDataUri,
     buildTactileSvgDataUri,
     loaderSequence: LOADER_SEQUENCE,
     shapes: SHAPE_PATHS,
