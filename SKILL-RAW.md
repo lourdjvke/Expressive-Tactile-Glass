@@ -132,51 +132,45 @@ Baseline styles (`400` or `500`) and Emphasized styles (`500` or `700`) MUST sha
 }
 .refracted > *, .tactile > * { position: relative; z-index: 2; }
 
-/* 4. Tactile Color: Flat RGB-Spectrum Color for Surfaces, Text & Icons
-   Dial --tc-refract live: 0 = pure flat, 1 = balanced default, 2 = vivid liquid. */
+/* 4. Tactile Color: Crisp Refracted Colored Glass (NOT blurry gradients!)
+   Feed skewed glass planes + fluted ribs + curved caustic filaments into
+   anisotropic feDisplacementMap (0.016 0.032, RGB split 36/20/5 * level, low
+   0.35-0.84px post-blur) and share that data-URI across surfaces, text, icons,
+   borders, shapes, loaders, wavy lines, and range thumbs. */
 .tactile-bg {
-  --tc-base: #1e88f5; --tc-a: #00b8ff; --tc-b: #356bf2; --tc-c: #58d5ff; --tc-ink: #ffffff;
+  --tc-base: #1e88f5; --tc-ink: #ffffff;
   position: relative; isolation: isolate; overflow: hidden;
   background: transparent; color: var(--tc-ink); border: 0; box-shadow: none;
 }
-.tactile-bg::before {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -2; pointer-events: none;
-  background: var(--tc-base);
-}
 .tactile-bg::after {
-  content: ""; position: absolute; inset: -14px; border-radius: inherit; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(circle at 18% 22%, var(--tc-a) 0%, transparent 58%),
-    radial-gradient(circle at 84% 78%, var(--tc-b) 0%, transparent 56%),
-    radial-gradient(circle at 72% 16%, var(--tc-c) 0%, transparent 52%),
-    var(--tc-base);
+  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none;
+  background-color: var(--tc-base);
+  background-image: var(--tc-bg-img);
+  background-size: cover; background-position: 50% 50%;
   opacity: var(--tc-mesh-alpha, 1);
-  filter: url(#gl-refract-chroma) blur(var(--tc-blur, 10px)) saturate(var(--tc-sat, 1.42));
+  /* Zero blur(10px) here — keep glass facets & caustic edges razor crisp! */
 }
 .tactile-bg > * { position: relative; z-index: 2; }
 
-/* For text & Material Symbol icons (use SVG data-URI from #gl-refract-chroma for exact surface parity) */
+/* For text & Material Symbol icons */
 .tactile-color {
-  --tc-text-base: #1e88f5; --tc-text-a: #00b8ff; --tc-text-b: #356bf2; --tc-text-c: #58d5ff;
+  --tc-text-base: #1e88f5;
   color: transparent; -webkit-text-fill-color: transparent; background-color: var(--tc-text-base);
-  background-image: var(--tc-text-img,
-    radial-gradient(circle at 18% 22%, var(--tc-text-a) 0%, transparent 62%),
-    radial-gradient(circle at 86% 78%, var(--tc-text-b) 0%, transparent 60%),
-    radial-gradient(circle at 68% 12%, var(--tc-text-c) 0%, transparent 54%));
-  background-size: 100% 100%;
+  background-image: var(--tc-text-img);
+  background-size: cover; background-position: 50% 50%;
   background-clip: text; -webkit-background-clip: text;
 }
 
-/* For rounded borders / rings (masked real SVG refraction, zero double stroke) */
+/* For rounded borders / rings (masked crisp SVG refraction, zero double stroke) */
 .tactile-border { --tc-border-w: 2px; position: relative; border-color: transparent; }
 .tactile-border::before {
   content: ""; position: absolute; inset: 0; padding: var(--tc-border-w); border-radius: inherit;
-  background-image: var(--tc-border-img); background-size: 100% 100%;
+  background-image: var(--tc-border-img); background-size: cover; background-position: 50% 50%;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none;
 }
 
-/* For SVG morphing shapes, loaders, and wavy paths: clip/mask a <g filter="url(#gl-refract-chroma)"> color field. */
+/* For SVG shapes, loaders, wavy lines & range thumbs: render the raw SVG data-URI inside <image preserveAspectRatio="xMidYMid slice"> clipped by <clipPath> or <mask>. */
 /* Strict Flat Rule: Never render glossy bevels, heavy drop shadows, 3D tilts, or fake phone frames. */
 ```
 
@@ -266,7 +260,7 @@ function wavyPath(width, cy, amp, wavelength, phase) {
   return d;
 }
 ```
-Smoothly damp `amp` toward `0` when paused, leave a `6px` gap before the remaining flat track, and render a terminal `2.2px`-radius accessibility stop dot at track end.
+Smoothly damp `amp` toward `0` when paused, leave a `6px` gap before the remaining flat track, and render a terminal `2.2px`-radius accessibility stop dot at track end. For native `<input type="range">` sliders, overlay an invisible native range input on top of the SVG so keyboard/touch/a11y stay 100% native while letting the handle render as `"line"`, any single M3E shape (`clover4`, `cookie9`, `softBurst`, `diamond`, `sunny`, `heart`), or a `"morph"` sequence that rotates and morphs continuously with value `0..1`.
 
 ### D. True Spin-to-Morph Polygon Engine
 Sample all 35 M3 Expressive shapes to the **exact same vertex count** (e.g. `120` points starting at `-90°`) so interpolating `x/y` with an underdamped spatial spring (`ζ ≈ 0.6`) and rotating `90°` per transition morphs `Clover → Cookie 9 → Soft Burst → Heart` fluidly without snapping.
