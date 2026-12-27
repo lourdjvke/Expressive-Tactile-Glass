@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Tactile Glass — Standalone Experience</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&family=Roboto+Flex:opsz,wght@8..144,400..700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,200..700,0..1,-50..200" rel="stylesheet" />
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0a0b0e;
+    --surface-low: #121419;
+    --card: #171920;
+    --card-high: #1d2029;
+    --highest: #262a36;
+    --ink: #f4f5f8;
+    --on-ink: #0a0b0e;
+    --muted: #989fae;
+    --subtle: #697080;
+    --primary: #8298f5;
+    --primary-fixed: #ced7fc;
+    --on-primary-fixed: #101944;
+    --green: #47a377;
+    --outline: rgba(255, 255, 255, 0.08);
+    --frost-bg: rgba(30, 32, 42, 0.64);
+    --frost-strong: rgba(20, 22, 29, 0.84);
+    --refract-tint: rgba(28, 31, 42, 0.24);
+    --sheen-top: rgba(255, 255, 255, 0.22);
+    --sheen-edge: rgba(255, 255, 255, 0.12);
+    --shadow: 0 12px 34px rgba(0, 0, 0, 0.32);
+    --shadow-sheet: 0 26px 76px rgba(0, 0, 0, 0.52), 0 4px 16px rgba(0, 0, 0, 0.26);
+    --blur: 32px;
+    --sat: 1.95;
+    --liquid: cubic-bezier(0.22, 1.08, 0.3, 1);
+    --settle: cubic-bezier(0.22, 1, 0.3, 1);
+    --fast-spatial: 280ms cubic-bezier(0.2, 1.22, 0.32, 1);
+    --scrim: rgba(0, 0, 0, 0.45);
+  }
+  body.light {
+    color-scheme: light;
+    --bg: #f5f6fa;
+    --surface-low: #eceef4;
+    --card: #e6e9f1;
+    --card-high: #ffffff;
+    --highest: #dfe3ee;
+    --ink: #12141a;
+    --on-ink: #ffffff;
+    --muted: #5b6170;
+    --subtle: #7c8394;
+    --primary: #3b53c4;
+    --primary-fixed: #d9e0fc;
+    --on-primary-fixed: #101944;
+    --green: #1e8e5a;
+    --outline: rgba(18, 20, 26, 0.08);
+    --frost-bg: rgba(255, 255, 255, 0.66);
+    --frost-strong: rgba(248, 249, 252, 0.86);
+    --refract-tint: rgba(255, 255, 255, 0.22);
+    --sheen-top: rgba(255, 255, 255, 0.88);
+    --sheen-edge: rgba(255, 255, 255, 0.58);
+    --shadow: 0 12px 32px rgba(22, 26, 48, 0.1);
+    --shadow-sheet: 0 24px 68px rgba(18, 22, 42, 0.18), 0 4px 12px rgba(18, 22, 42, 0.07);
+    --sat: 2.15;
+    --scrim: rgba(14, 16, 26, 0.22);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { min-height: 100%; overflow-x: clip; }
+  body {
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.48 "DM Sans", "Roboto Flex", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    transition: background 250ms ease, color 250ms ease;
+  }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  .sym {
+    font-family: "Material Symbols Rounded";
+    font-size: 22px; line-height: 1; display: inline-flex; align-items: center; justify-content: center;
+    user-select: none;
+    font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+    transition: font-variation-settings 150ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .on .sym, .sym.fill { font-variation-settings: "FILL" 1, "wght" 550, "GRAD" 0, "opsz" 24; }
+
+  /* Subtle Duotone Atmospheric Wash (Never Neon Blobs) */
+  .ambient { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+  .wash { position: absolute; border-radius: 50%; }
+  .wash.a { width: min(64vw, 620px); height: min(64vw, 620px); top: -260px; right: -150px; background: radial-gradient(circle, #5972e6 0%, transparent 70%); opacity: 0.16; }
+  .wash.b { width: min(56vw, 520px); height: min(56vw, 520px); bottom: -220px; left: -150px; background: radial-gradient(circle, #31997c 0%, transparent 72%); opacity: 0.12; }
+  body.light .wash.a { opacity: 0.12; }
+  body.light .wash.b { opacity: 0.09; }
+
+  /* Borderless Frost + Real SVG Optical Refraction */
+  .gl-frosted {
+    position: relative; isolation: isolate;
+    background: var(--frost-bg);
+    backdrop-filter: blur(var(--blur)) saturate(var(--sat)) brightness(1.03);
+    -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat)) brightness(1.03);
+    box-shadow: var(--shadow);
+  }
+  .gl-refracted {
+    position: relative; isolation: isolate; overflow: hidden;
+    background: var(--refract-tint);
+    box-shadow: var(--shadow), inset 0 1px 0 var(--sheen-top);
+  }
+  .gl-refracted::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 1; pointer-events: none;
+    background: linear-gradient(135deg, var(--sheen-top) 0%, transparent 42%);
+    box-shadow: inset 0 0 0 1px var(--sheen-edge); opacity: 0.65;
+  }
+  .gl-refracted::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none;
+    backdrop-filter: blur(2px) saturate(1.45); -webkit-backdrop-filter: blur(2px) saturate(1.45);
+    filter: url(#gl-refract-liquid); -webkit-filter: url(#gl-refract-liquid);
+  }
+  .gl-tactile {
+    position: relative; isolation: isolate; overflow: hidden;
+    background: var(--frost-bg);
+    box-shadow: var(--shadow), inset 0 1px 0 var(--sheen-top);
+  }
+  .gl-tactile::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 1; pointer-events: none;
+    background: radial-gradient(120% 80% at 18% 0%, var(--sheen-top) 0%, transparent 56%); opacity: 0.42;
+  }
+  .gl-tactile::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none;
+    backdrop-filter: blur(23px) saturate(var(--sat)) brightness(1.03);
+    -webkit-backdrop-filter: blur(23px) saturate(var(--sat)) brightness(1.03);
+    filter: url(#gl-refract-liquid); -webkit-filter: url(#gl-refract-liquid);
+  }
+  .gl-solid { position: relative; background: var(--card-high); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.22); }
+  body.light .gl-solid { box-shadow: 0 8px 26px rgba(22, 26, 48, 0.07); }
+  .gl-tactile > *, .gl-refracted > *, .gl-frosted > * { position: relative; z-index: 2; }
+
+  /* Layout */
+  header {
+    position: sticky; top: 0; z-index: 20;
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    background: rgba(10, 11, 14, 0.72);
+    border-bottom: 1px solid var(--outline);
+  }
+  body.light header { background: rgba(245, 246, 250, 0.76); }
+  .topbar {
+    max-width: 960px; margin: 0 auto; padding: 0 20px; height: 56px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { font-family: "Plus Jakarta Sans", sans-serif; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+  .theme-btn {
+    height: 36px; padding: 0 14px; border-radius: 999px;
+    background: var(--highest); display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; transition: transform var(--fast-spatial);
+  }
+  .theme-btn:active { transform: scale(0.94); }
+
+  main { max-width: 960px; margin: 0 auto; padding: 28px 20px 124px; }
+  .head-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
+  h1 { font-family: "Plus Jakarta Sans", sans-serif; font-size: clamp(2rem, 4.5vw, 3rem); line-height: 1.06; letter-spacing: -0.03em; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 15px; margin-top: 8px; max-width: 520px; }
+
+  .segments { display: inline-flex; padding: 4px; gap: 3px; border-radius: 999px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .segments::-webkit-scrollbar { display: none; }
+  .segments button { height: 32px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; flex-shrink: 0; transition: background 180ms, color 180ms, transform var(--fast-spatial); }
+  .segments button.on { background: var(--ink); color: var(--on-ink); }
+  .segments button:active { transform: scale(0.94); }
+
+  /* Field Journal Hero Grid */
+  .hero-grid { display: grid; grid-template-columns: 1fr; gap: 20px; margin-bottom: 28px; }
+  @media (min-width: 820px) { .hero-grid { grid-template-columns: 8fr 4fr; } }
+
+  .hero-card {
+    position: relative; border-radius: 32px; overflow: hidden; min-height: 248px; padding: 26px;
+    display: flex; flex-direction: column; justify-content: space-between; text-align: left;
+    box-shadow: var(--shadow); transition: transform var(--fast-spatial);
+  }
+  .hero-card:active { transform: scale(0.985); }
+  .hero-art {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 22% 24%, #5972e6 0%, transparent 50%), radial-gradient(circle at 80% 22%, #31997c 0%, transparent 48%), linear-gradient(155deg, #161b2c 0%, #142829 58%, #261e22 100%);
+  }
+  .hero-wave {
+    position: absolute; inset: 0; pointer-events: none;
+    backdrop-filter: blur(3px) saturate(1.75); -webkit-backdrop-filter: blur(3px) saturate(1.75);
+    filter: url(#gl-refract-wave); -webkit-filter: url(#gl-refract-wave);
+    mask-image: linear-gradient(180deg, transparent 14%, rgba(0,0,0,0.58) 46%, #000 84%);
+    -webkit-mask-image: linear-gradient(180deg, transparent 14%, rgba(0,0,0,0.58) 46%, #000 84%);
+  }
+  .hero-scrim { position: absolute; inset: 0; background: linear-gradient(to top, rgba(8,10,16,0.82) 0%, rgba(8,10,16,0.18) 60%, transparent 100%); }
+  .hero-top { position: relative; z-index: 2; display: flex; justify-content: space-between; font-size: 12px; color: rgba(255,255,255,0.8); }
+  .hero-bottom { position: relative; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-top: 36px; }
+  .hero-bottom h2 { font-family: "Plus Jakarta Sans", sans-serif; font-size: 26px; color: #fff; font-weight: 600; letter-spacing: -0.02em; }
+  .hero-bottom p { font-size: 13px; color: rgba(255,255,255,0.8); margin-top: 4px; max-width: 400px; }
+  .play-shape { position: relative; width: 64px; height: 64px; flex: none; display: grid; place-items: center; transition: transform var(--fast-spatial); }
+  .play-shape:active { transform: scale(0.9); }
+  .play-shape svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .play-shape .sym { position: relative; z-index: 2; color: #11141c; font-size: 26px; }
+
+  .side-card { border-radius: 32px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; }
+  .side-actions { display: flex; flex-direction: column; gap: 10px; }
+  .pill-btn {
+    width: 100%; height: 48px; padding: 0 18px; border-radius: 999px;
+    display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 600;
+    transition: transform var(--fast-spatial);
+  }
+  .pill-btn:active { transform: scale(0.96); }
+
+  /* Connected Filter Bar & Cards Grid */
+  .filter-bar { display: inline-flex; gap: 4px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-bar button { height: 38px; padding: 0 16px; font-size: 12px; font-weight: 600; background: var(--card-high); color: var(--muted); transition: transform var(--fast-spatial), border-radius var(--fast-spatial); }
+  .filter-bar button.on { background: var(--ink); color: var(--on-ink); border-radius: 999px !important; }
+  .filter-bar button:first-child { border-radius: 999px 8px 8px 999px; }
+  .filter-bar button:not(:first-child):not(:last-child) { border-radius: 8px; }
+  .filter-bar button:last-child { border-radius: 8px 999px 999px 8px; }
+
+  .entries-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 680px) { .entries-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 960px) { .entries-grid { grid-template-columns: repeat(3, 1fr); } }
+  .entry-card {
+    text-align: left; padding: 20px; border-radius: 26px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+    cursor: pointer; transition: transform var(--fast-spatial);
+  }
+  .entry-card:active { transform: scale(0.96); }
+  .entry-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .save-btn {
+    width: 32px; height: 32px; border-radius: 50%; flex: none;
+    display: grid; place-items: center; background: var(--surface-low); color: var(--muted);
+    transition: transform var(--fast-spatial), background 180ms, color 180ms;
+  }
+  .save-btn:active { transform: scale(0.86); }
+  .save-btn.saved { background: var(--primary-fixed); color: var(--on-primary-fixed); }
+  .save-btn .sym { font-size: 18px; }
+  .wavy-wrap { width: 100%; height: 18px; margin-top: 6px; display: flex; align-items: center; }
+  .wavy-wrap svg { width: 100%; height: 18px; overflow: visible; }
+  .entry-card h3 { font-family: "Plus Jakarta Sans", sans-serif; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+  .entry-card p { font-size: 13px; color: var(--muted); margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* Haptics Grid */
+  .haptic-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 16px; }
+  .haptic-btn { padding: 16px 18px; border-radius: 24px; text-align: left; transition: transform var(--fast-spatial), border-radius var(--fast-spatial); }
+  .haptic-btn:active { transform: scale(0.95); border-radius: 14px; }
+  .haptic-btn strong { display: block; font-family: "Plus Jakarta Sans", sans-serif; font-size: 15px; margin-bottom: 3px; }
+  .haptic-btn span { font-size: 12px; color: var(--muted); }
+
+  /* Floating Dual-Pill Dock */
+  .dock { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 30; display: flex; justify-content: space-between; max-width: 520px; margin: 0 auto; pointer-events: none; }
+  .pill { display: flex; padding: 5px; gap: 2px; border-radius: 999px; pointer-events: auto; }
+  .pill button { width: 48px; height: 44px; border-radius: 999px; display: grid; place-items: center; color: var(--muted); transition: width 320ms var(--liquid), background 200ms, color 200ms; }
+  .pill button.on { width: 64px; background: var(--ink); color: var(--on-ink); }
+
+  /* Tether-Exact Floating Origin-Morph Sheet (Zero compositor residue) */
+  #scrim { position: fixed; inset: 0; z-index: 40; display: none; background: transparent; touch-action: none; transition: background 240ms ease; }
+  #scrim.open { background: var(--scrim); }
+  #sheet {
+    position: fixed; z-index: 50; display: none;
+    overflow: hidden;
+    border-radius: 38px; box-shadow: var(--shadow-sheet);
+    overscroll-behavior: contain;
+  }
+  #sheet.morphing::after { filter: none !important; -webkit-filter: none !important; }
+  #sheet-scroll { max-height: calc(100dvh - 32px); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+  #sheet-body { padding: 20px 22px 24px; transition: opacity 160ms ease-out, filter 160ms ease-out; }
+  #sheet.morphing #sheet-body { opacity: 0; filter: blur(5px); }
+  .grab { display: block; width: 100%; height: 22px; margin: -10px 0 8px; touch-action: none; }
+  .grab::after { content: ""; display: block; width: 38px; height: 5px; margin: auto; border-radius: 5px; background: rgba(128,134,152,0.42); }
+  .line { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 46px; text-align: left; }
+  .switch { width: 50px; height: 30px; padding: 2px; border-radius: 20px; background: rgba(128,134,152,0.3); display: flex; align-items: center; transition: background 240ms; flex-shrink: 0; }
+  .switch::after { content: ""; width: 26px; height: 26px; border-radius: 20px; background: #fff; transition: width 210ms, margin 300ms var(--liquid); }
+  .switch:active::after { width: 32px; }
+  .switch[aria-checked="true"] { background: var(--green); }
+  .switch[aria-checked="true"]::after { margin-left: 20px; }
+
+  /* Curved 3D Peek Wheel */
+  #peek { position: fixed; inset: 0; z-index: 60; display: none; background: var(--frost-strong); backdrop-filter: blur(42px) saturate(2.1); -webkit-backdrop-filter: blur(42px) saturate(2.1); }
+  .wheel { height: 100%; overflow-y: auto; padding: 38vh 20px; scroll-snap-type: y proximity; scrollbar-width: none; }
+  .wheel::-webkit-scrollbar { display: none; }
+  .wheel article { max-width: 400px; min-height: 84px; margin: 0 auto 10px; padding: 16px; border-radius: 26px; background: var(--card-high); box-shadow: var(--shadow); scroll-snap-align: center; display: flex; flex-direction: column; justify-content: center; cursor: pointer; }
+  .wheel article small { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  #peek > button { position: absolute; left: calc(50% - 24px); bottom: calc(26px + env(safe-area-inset-bottom)); width: 48px; height: 48px; border-radius: 50%; background: var(--ink); color: var(--on-ink); display: grid; place-items: center; }
+
+  #toast { position: fixed; z-index: 70; top: calc(14px + env(safe-area-inset-top)); left: 50%; translate: -50% 0; padding: 10px 20px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; transform: scale(0.4, 0.65); opacity: 0; transition: transform 300ms var(--liquid), opacity 200ms; }
+  #toast.show { transform: scale(1); opacity: 1; }
+  .view { display: none; }
+  .view.active { display: block; animation: viewIn 220ms cubic-bezier(0.2, 0, 0, 1); }
+  @keyframes viewIn { from { opacity: 0; } to { opacity: 1; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <filter id="gl-refract-liquid" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.012" numOctaves="2" seed="92" result="noise" />
+      <feGaussianBlur in="noise" stdDeviation="2" result="blurred" />
+      <feDisplacementMap in="SourceGraphic" in2="blurred" scale="66" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+    <filter id="gl-refract-wave" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feTurbulence id="wave-turb" type="fractalNoise" baseFrequency="0.004 0.026" numOctaves="2" seed="7" result="noise" />
+      <feGaussianBlur in="noise" stdDeviation="1.8" result="blurred" />
+      <feDisplacementMap in="SourceGraphic" in2="blurred" scale="48" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </defs>
+</svg>
+
+<div class="ambient" aria-hidden="true"><div class="wash a"></div><div class="wash b"></div></div>
+
+<header>
+  <div class="topbar">
+    <span class="brand">Tactile Glass</span>
+    <button class="theme-btn" id="themeBtn" aria-label="Toggle theme"><span class="sym">contrast</span><span>Theme</span></button>
+  </div>
+</header>
+
+<main>
+  <section class="view active" id="view-field">
+    <div class="head-row">
+      <div>
+        <h1>Field Journal &amp; Sound</h1>
+        <p class="sub">Flat duotone surfaces paired with liquid state morphing, borderless frost, and real optical refraction.</p>
+      </div>
+      <div class="segments surface-target gl-tactile" id="modeBar" role="tablist">
+        <button class="on" data-mode="tactile">Tactile</button>
+        <button data-mode="frosted">Frosted</button>
+        <button data-mode="refracted">Refracted</button>
+        <button data-mode="solid">Solid</button>
+      </div>
+    </div>
+
+    <div class="hero-grid">
+      <div class="hero-card" id="heroCard" role="button" tabindex="0">
+        <div class="hero-art"></div>
+        <div class="hero-wave"></div>
+        <div class="hero-scrim"></div>
+        <div class="hero-top">
+          <span>Now playing · 48kHz Field</span>
+          <span id="timerText" style="font-family:'JetBrains Mono',monospace">03:38 / 18:20</span>
+        </div>
+        <div class="hero-bottom">
+          <div style="flex:1;min-width:0">
+            <h2>Kyoto Rain Study</h2>
+            <p>Tap card to pour into the floating audio sheet, or press play to spin-morph Circle into Cookie 9.</p>
+            <div class="wavy-wrap" data-no-sheet="true" style="max-width:340px;margin-top:10px">
+              <svg id="heroWavy" viewBox="0 0 280 18" preserveAspectRatio="none">
+                <path id="heroWavyTrack" stroke="rgba(255,255,255,0.28)" stroke-width="3" stroke-linecap="round" fill="none" />
+                <path id="heroWavyActive" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" fill="none" />
+                <line id="heroWavyThumb" x1="88" y1="2" x2="88" y2="16" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" />
+              </svg>
+            </div>
+          </div>
+          <button class="play-shape" id="playBtn" data-no-sheet="true" aria-label="Play or pause">
+            <svg id="playSvg" viewBox="0 0 100 100"><path id="playPath" fill="#ffffff" /></svg>
+            <span class="sym fill" id="playGlyph">play_arrow</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="side-card gl-solid">
+        <div>
+          <span style="font-size:12px;color:var(--muted)">Session Queue</span>
+          <h2 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:20px;margin-top:4px">Curved wheel &amp; notes</h2>
+          <p style="font-size:13px;color:var(--muted);margin-top:6px">Open the 3D curved wheel from its trigger center or explore nested Spatial EQ controls.</p>
+        </div>
+        <div class="side-actions">
+          <button class="pill-btn" id="openPeekSide" style="background:var(--highest)">
+            <span>Open curved wheel</span><span class="sym">layers</span>
+          </button>
+          <button class="pill-btn" id="openNoteSide" style="background:var(--primary-fixed);color:var(--on-primary-fixed)">
+            <span>Write field note</span><span class="sym">edit</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-bar" id="filterBar">
+      <button class="on" data-filter="all">All</button>
+      <button data-filter="session">Soundscapes</button>
+      <button data-filter="note">Field Notes</button>
+    </div>
+
+    <div class="entries-grid" id="entriesGrid"></div>
+  </section>
+
+  <section class="view" id="view-haptics">
+    <h1>Haptic Soup</h1>
+    <p class="sub">Goldilocks LRA calibration: 7–14ms pulses with 14–30ms decay gaps so motion feels velvety, never dry or harsh.</p>
+    <div class="side-card surface-target gl-tactile" style="flex-direction:row;align-items:center;margin-top:20px;border-radius:26px">
+      <span><strong style="font-size:15px">LRA acoustic preview</strong><small style="display:block;color:var(--muted);font-size:12px">Damped sine sub-thump on desktop</small></span>
+      <button class="switch" id="audioSwitch" role="switch" aria-checked="true" aria-label="LRA acoustic preview"></button>
+    </div>
+    <div class="haptic-row" id="hapticGrid"></div>
+  </section>
+</main>
+
+<nav class="dock" aria-label="Primary navigation">
+  <div class="pill surface-target gl-frosted">
+    <button class="on" data-tab="field" aria-label="Field"><span class="sym">home</span></button>
+    <button data-tab="haptics" aria-label="Haptics"><span class="sym">vibration</span></button>
+  </div>
+  <div class="pill surface-target gl-frosted">
+    <button id="peekBtn" aria-label="Peek wheel"><span class="sym">layers</span></button>
+  </div>
+</nav>
+
+<div id="scrim"></div>
+<div id="peek" role="dialog" aria-label="Presets wheel"><div class="wheel" id="wheel"></div><button id="peekClose" aria-label="Close"><span class="sym">close</span></button></div>
+<div id="sheet" role="dialog"><div id="sheet-scroll"><div id="sheet-body"></div></div></div>
+<div id="toast" class="gl-tactile" role="status"></div>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+
+  /* ---------- Goldilocks Haptic Soup Engine ---------- */
+  const recipes = {
+    swooshUp:   { label: "Swoosh Up",   sub: "7 pulses · 7–14ms ON",  steps: 7, fn: (t) => 0.25 + 0.75 * Math.pow(t, 1.15) * Math.sin(t * Math.PI * 0.88) },
+    swooshDown: { label: "Swoosh Down", sub: "6 pulses · Feather",   steps: 6, fn: (t) => 0.25 + 0.75 * Math.pow(1 - t, 1.15) * Math.sin(t * Math.PI * 0.9 + 0.2) },
+    swoop:      { label: "Liquid Swoop",sub: "8 pulses · Glide",     steps: 8, fn: (t) => Math.sin(t * Math.PI) * (0.55 + 0.45 * Math.sin(t * Math.PI * 2)) },
+    detent:     { label: "Detent",      sub: "2 pulses · Magnetic",  steps: 2, fn: (t) => (t < 0.5 ? 0.95 : 0.45) },
+    liquidMorph:{ label: "Liquid Morph",sub: "9 pulses · Expand",    steps: 9, fn: (t) => Math.sin(t * Math.PI) * (0.6 + 0.4 * Math.pow(Math.cos(t * Math.PI * 2.2), 2)) },
+    rubberBand: { label: "Rubber Band", sub: "7 pulses · Rebound",   steps: 7, fn: (t) => Math.exp(-2.6 * t) * (0.35 + 0.65 * Math.abs(Math.sin(t * Math.PI * 3.2))) },
+  };
+  let audioPreview = true, audioCtx = null;
+  function soup(name) {
+    const r = recipes[name] || recipes.detent, pattern = [];
+    for (let i = 0; i < r.steps; i++) {
+      const amp = Math.max(0.08, Math.min(1, r.fn((i + 0.5) / r.steps)));
+      pattern.push(Math.round(7 + 7 * amp));
+      if (i < r.steps - 1) pattern.push(Math.round(30 - 16 * amp));
+    }
+    navigator.vibrate?.(pattern);
+    if (audioPreview) {
+      try {
+        audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        let cursor = audioCtx.currentTime;
+        for (let i = 0; i < pattern.length; i += 2) {
+          const on = pattern[i], off = pattern[i + 1] || 0, norm = Math.max(0.25, (on - 5) / 9);
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = "sine"; osc.frequency.setValueAtTime(76 + norm * 48, cursor);
+          osc.frequency.exponentialRampToValueAtTime(48, cursor + 0.024);
+          g.gain.setValueAtTime(0.0001, cursor);
+          g.gain.linearRampToValueAtTime(0.048 * norm, cursor + 0.003);
+          g.gain.exponentialRampToValueAtTime(0.0001, cursor + 0.028);
+          osc.connect(g).connect(audioCtx.destination); osc.start(cursor); osc.stop(cursor + 0.032);
+          cursor += (on + off) / 1000;
+        }
+      } catch (_) {}
+    }
+  }
+
+  /* ---------- Tether-Exact Floating Origin-Morph Sheet ---------- */
+  const sheet = $("#sheet"), body = $("#sheet-body"), scrim = $("#scrim");
+  let mode = "tactile", origin = null, originRect = null, activeCap = null, activeAnim = null, expanded = false, toastTimer = null;
+  const frame = (l, t, w, h, r) => ({ left: `${Math.round(l)}px`, top: `${Math.round(t)}px`, width: `${Math.round(w)}px`, height: `${Math.round(h)}px`, borderRadius: `${Math.round(r)}px` });
+  const rectOf = (el) => { const r = el.getBoundingClientRect(); return frame(r.left, r.top, Math.max(36, r.width), Math.max(36, r.height), Math.min(r.height / 2, 30)); };
+
+  function clearCap() {
+    if (activeCap) { activeCap.remove(); activeCap = null; }
+  }
+  function toast(msg) {
+    const t = $("#toast"); t.className = `gl-${mode} show`; t.textContent = msg;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 1700);
+  }
+  function lift(src) {
+    if (!src || !src.isConnected) return null;
+    const b = src.getBoundingClientRect(), st = getComputedStyle(src), cap = src.cloneNode(true);
+    cap.classList.remove("gl-tactile", "gl-refracted", "gl-frosted");
+    Object.assign(cap.style, { position: "fixed", margin: 0, zIndex: 55, pointerEvents: "none", left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px`, borderRadius: st.borderRadius, overflow: "hidden", backdropFilter: "none", background: st.backgroundColor === "rgba(0, 0, 0, 0)" ? "var(--card-high)" : st.backgroundColor });
+    document.body.append(cap); return cap;
+  }
+  function flow(from, to, revealBody, done) {
+    if (activeAnim) activeAnim.cancel();
+    sheet.classList.add("morphing");
+    Object.assign(sheet.style, to);
+    const anim = sheet.animate([from, to], { duration: 340, easing: "cubic-bezier(0.22,1,0.3,1)" });
+    activeAnim = anim;
+    if (revealBody) setTimeout(() => sheet.classList.remove("morphing"), 100);
+    anim.onfinish = () => { if (activeAnim === anim) activeAnim = null; if (revealBody) sheet.classList.remove("morphing"); done?.(); };
+    anim.oncancel = () => { if (activeAnim === anim) activeAnim = null; };
+  }
+  function targetFrame(forceFull = false) {
+    const vw = document.documentElement.clientWidth || innerWidth;
+    const vh = document.documentElement.clientHeight || innerHeight;
+    const w = Math.min(vw - 20, 420);
+    if (forceFull) return frame(Math.max(10, (vw - w) / 2), 12, w, vh - 24, 38);
+    sheet.style.width = `${w}px`; sheet.style.height = "auto";
+    const h = Math.max(120, Math.min(sheet.scrollHeight, vh - 32));
+    return frame(Math.max(10, (vw - w) / 2), Math.max(12, vh - h - 14), w, h, 38);
+  }
+  function bindGrab() {
+    const g = body.querySelector(".grab");
+    if (g) g.onclick = () => {
+      expanded = !expanded;
+      flow(rectOf(sheet), targetFrame(expanded), true); soup("liquidMorph");
+    };
+  }
+  function openSheet(src, buildHTML) {
+    clearCap();
+    body.onclick = null;
+    origin = src; expanded = false; sheet.className = `gl-${mode}`;
+    $("#sheet-scroll").scrollTop = 0;
+    originRect = src?.isConnected ? rectOf(src) : frame(20, innerHeight - 60, 100, 44, 22);
+    body.innerHTML = '<button class="grab" aria-label="Expand or close"></button>' + buildHTML();
+    bindGrab();
+    sheet.style.display = "block"; scrim.style.display = "block"; void scrim.offsetWidth; scrim.classList.add("open");
+    activeCap = lift(src); activeCap?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, fill: "forwards" });
+    flow(originRect, targetFrame(false), true, clearCap);
+    soup("swooshUp");
+  }
+  function closeSheet() {
+    if (!origin) return;
+    clearCap();
+    const cur = rectOf(sheet), src = origin, targetRect = src.isConnected ? rectOf(src) : originRect;
+    origin = null; expanded = false; scrim.classList.remove("open");
+    if (src.isConnected) {
+      activeCap = lift(src); activeCap?.animate([{ opacity: 0 }, { opacity: 1 }], { delay: 170, duration: 120, fill: "both" });
+    }
+    soup("swooshDown");
+    flow(cur, targetRect, false, () => { clearCap(); if (!origin) { sheet.style.display = "none"; sheet.className = ""; scrim.style.display = "none"; } });
+  }
+  scrim.onclick = closeSheet;
+  addEventListener("keydown", (e) => e.key === "Escape" && (closeSheet(), closePeek()));
+
+  /* ---------- Play Shape Spin-Morph + Wavy Progress + Entries ---------- */
+  const shouldIgnoreSheet = (target) => !!target?.closest?.('[data-no-sheet], button, a, input, select, textarea, [role="slider"], [role="switch"]');
+  const SAMPLE_N = 96;
+  function sampleRadial(fn) {
+    return Array.from({ length: SAMPLE_N }, (_, i) => {
+      const a = (i / SAMPLE_N) * Math.PI * 2 - Math.PI / 2;
+      const r = fn(a);
+      return [50 + Math.cos(a) * r, 50 + Math.sin(a) * r];
+    });
+  }
+  const circlePts = sampleRadial(() => 46);
+  const cookie9Pts = sampleRadial((a) => 42.5 + Math.cos((a + Math.PI / 2) * 9) * 4.5);
+  const ptsToPath = (pts) => pts.map((p, i) => `${i ? "L" : "M"} ${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join(" ") + " Z";
+  const wavySeg = (x0, x1, y, amp, wl, phase) => {
+    if (x1 - x0 < 1) return "";
+    if (amp <= 0.1) return `M ${x0.toFixed(1)} ${y} L ${x1.toFixed(1)} ${y}`;
+    let d = "";
+    const k = (Math.PI * 2) / wl;
+    for (let x = x0; x <= x1; x += 2.5) {
+      const t = Math.min(1, (x - x0) / 8, (x1 - x) / 8);
+      const py = y + Math.sin(x * k - phase) * amp * Math.max(0.25, t);
+      d += `${d ? " L " : "M "}${x.toFixed(1)} ${py.toFixed(1)}`;
+    }
+    return d;
+  };
+
+  let playing = false, playSec = 218, morphT = 0, morphTarget = 0, morphSpin = 0, wavePhase = 0, waveAmp = 0;
+  $("#playPath").setAttribute("d", ptsToPath(circlePts));
+  let lastFrame = performance.now();
+  (function animateMorphAndWave(now) {
+    const dt = Math.min(0.05, (now - lastFrame) / 1000);
+    lastFrame = now;
+    if (Math.abs(morphTarget - morphT) > 0.002) {
+      morphT += (morphTarget - morphT) * Math.min(1, dt * 11);
+      const eased = morphT;
+      const cur = circlePts.map((p, i) => [p[0] + (cookie9Pts[i][0] - p[0]) * eased, p[1] + (cookie9Pts[i][1] - p[1]) * eased]);
+      $("#playPath").setAttribute("d", ptsToPath(cur));
+      $("#playSvg").style.transform = `rotate(${(morphSpin * eased).toFixed(1)}deg)`;
+    }
+    const targetAmp = playing ? 3.4 : 0;
+    waveAmp += (targetAmp - waveAmp) * Math.min(1, dt * 7);
+    if (playing) wavePhase += dt * 4.2;
+    const progress = Math.min(1, playSec / 1100);
+    const thumbX = 280 * progress;
+    $("#heroWavyActive")?.setAttribute("d", wavySeg(0, Math.max(0, thumbX - 6), 9, waveAmp, 28, wavePhase));
+    $("#heroWavyTrack")?.setAttribute("d", `M ${Math.min(280, thumbX + 6).toFixed(1)} 9 L 280 9`);
+    $("#heroWavyThumb")?.setAttribute("x1", thumbX.toFixed(1));
+    $("#heroWavyThumb")?.setAttribute("x2", thumbX.toFixed(1));
+    document.querySelectorAll(".mini-wavy").forEach((el) => {
+      const p = Number(el.dataset.progress || 0.42);
+      const x = 180 * p;
+      const amp = el.dataset.playing === "true" ? waveAmp : (el.dataset.alwaysWave === "true" ? 2.4 : 0);
+      el.querySelector(".w-act")?.setAttribute("d", wavySeg(0, Math.max(0, x - 5), 9, amp, 22, el.dataset.playing === "true" ? wavePhase : 0.6));
+      el.querySelector(".w-trk")?.setAttribute("d", `M ${Math.min(180, x + 5).toFixed(1)} 9 L 180 9`);
+      el.querySelector(".w-thm")?.setAttribute("x1", x.toFixed(1));
+      el.querySelector(".w-thm")?.setAttribute("x2", x.toFixed(1));
+    });
+    requestAnimationFrame(animateMorphAndWave);
+  })(lastFrame);
+
+  setInterval(() => {
+    if (!playing) return;
+    playSec += 1;
+    $("#timerText").textContent = `${String(Math.floor(playSec / 60)).padStart(2, "0")}:${String(playSec % 60).padStart(2, "0")} / 18:20`;
+  }, 1000);
+  $("#playBtn").onclick = (e) => {
+    e.stopPropagation(); playing = !playing;
+    morphTarget = playing ? 1 : 0; morphSpin = playing ? 90 : 0;
+    $("#playGlyph").textContent = playing ? "pause" : "play_arrow";
+    soup(playing ? "toggleOn" : "toggleOff"); toast(playing ? "Playing Kyoto Rain Study" : "Paused");
+  };
+
+  const entries = [
+    { id: "kyoto", kind: "session", title: "Kyoto Rain Study", sub: "Binaural field recording · 48kHz", time: "08:40", progress: 0.2, body: "Recorded under cedar eaves at dawn. Soft mid-band warmth keeps focus steady." },
+    { id: "tape04", kind: "session", title: "Warm Tape Loop 04", sub: "Analog cassette · 44.1kHz", time: "14:22", progress: 0.46, body: "Subtle tape saturation with gently undulating wavy playback indicator." },
+    { id: "liquid", kind: "note", title: "Liquid state transitions", sub: "Motion architecture", time: "09:15", body: "Every sheet pours out of its exact trigger button, holds a twin cap above the morph, and settles inside the viewport." },
+    { id: "harbor", kind: "session", title: "Harbor Dusk Drift", sub: "Low brass & water wash", time: "Yesterday", progress: 0.68, body: "Subtle low-end swells mixed with gentle pier wash for late evening reading." },
+    { id: "frost", kind: "note", title: "Borderless frost", sub: "Optical calibration", time: "Yesterday", body: "Dropping the harsh 1px outline while lifting saturation to 2.0× lets tonal depth breathe." },
+  ];
+  const savedIds = new Set();
+  let activeFilter = "all";
+  function openEntrySheet(src, item) {
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    let pane = "main";
+    const render = () => pane === "main"
+      ? `<span style="font-size:12px;color:var(--muted)">${esc(item.sub)} · ${esc(item.time)}</span>
+         <h2 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:22px;margin:4px 0 8px">${esc(item.title)}</h2>
+         <p style="font-size:14px;color:var(--muted);line-height:1.55;margin-bottom:14px">${esc(item.body)}</p>
+         <button class="line" id="goEq" style="border-top:1px solid var(--outline)"><span>Spatial EQ &amp; acoustics</span><span class="sym" style="color:var(--subtle)">chevron_right</span></button>
+         <button class="pill-btn" id="doneBtn" style="margin-top:14px;background:var(--highest);justify-content:center">Done</button>`
+      : `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+           <button id="backMain" style="width:36px;height:36px;border-radius:50%;background:var(--highest);display:grid;place-items:center"><span class="sym">arrow_back</span></button>
+           <strong>Audio &amp; Space</strong><span style="width:36px"></span>
+         </div>
+         <div class="line" style="border-bottom:1px solid var(--outline)">Spatial warmth<button class="switch" role="switch" aria-checked="true"></button></div>
+         <div class="line" style="border-bottom:1px solid var(--outline)">Soft room reverb<button class="switch" role="switch" aria-checked="true"></button></div>
+         <button class="pill-btn" id="doneBtn" style="margin-top:14px;background:var(--highest);justify-content:center">Done</button>`;
+    openSheet(src, render);
+    body.onclick = ({ target }) => {
+      if (target.closest("#goEq")) { pane = "eq"; soup("swoop"); body.innerHTML = '<button class="grab" aria-label="Expand or close"></button>' + render(); bindGrab(); flow(rectOf(sheet), targetFrame(false), true); }
+      else if (target.closest("#backMain")) { pane = "main"; soup("swoop"); body.innerHTML = '<button class="grab" aria-label="Expand or close"></button>' + render(); bindGrab(); flow(rectOf(sheet), targetFrame(false), true); }
+      else if (target.closest("#doneBtn")) closeSheet();
+      else { const sw = target.closest(".switch"); if (sw) { const n = sw.getAttribute("aria-checked") !== "true"; sw.setAttribute("aria-checked", String(n)); soup(n ? "toggleOn" : "toggleOff"); } }
+    };
+  }
+  function renderEntries() {
+    $("#entriesGrid").innerHTML = "";
+    entries.filter((e) => activeFilter === "all" || e.kind === activeFilter).forEach((item) => {
+      const card = document.createElement("div");
+      card.className = "entry-card gl-solid";
+      card.setAttribute("role", "button");
+      card.setAttribute("tabindex", "0");
+      const isSaved = savedIds.has(item.id);
+      const waveHTML = item.kind === "session"
+        ? `<div class="wavy-wrap" data-no-sheet="true"><svg class="mini-wavy" data-progress="${item.progress ?? 0.42}" data-always-wave="true" viewBox="0 0 180 18" preserveAspectRatio="none"><path class="w-trk" stroke="var(--highest)" stroke-width="2.6" stroke-linecap="round" fill="none"/><path class="w-act" stroke="var(--primary)" stroke-width="2.8" stroke-linecap="round" fill="none"/><line class="w-thm" y1="2" y2="16" stroke="var(--primary)" stroke-width="3" stroke-linecap="round"/></svg></div>`
+        : "";
+      const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      card.innerHTML = `<div class="entry-meta"><span>${esc(item.sub)}</span><button class="save-btn${isSaved ? " saved" : ""}" data-no-sheet="true" aria-label="Save ${esc(item.title)}"><span class="sym${isSaved ? " fill" : ""}">bookmark</span></button></div><div><h3>${esc(item.title)}</h3><p>${esc(item.body)}</p>${waveHTML}</div>`;
+      card.querySelector(".save-btn").onclick = (e) => {
+        e.stopPropagation();
+        if (savedIds.has(item.id)) { savedIds.delete(item.id); toast("Removed from saved"); }
+        else { savedIds.add(item.id); toast("Saved to journal"); }
+        soup("detent"); renderEntries();
+      };
+      card.onclick = (e) => { if (!shouldIgnoreSheet(e.target)) openEntrySheet(card, item); };
+      card.onkeydown = (e) => { if (e.target === card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openEntrySheet(card, item); } };
+      $("#entriesGrid").append(card);
+    });
+  }
+  renderEntries();
+  $("#heroCard").onclick = (e) => !shouldIgnoreSheet(e.target) && openEntrySheet($("#heroCard"), entries[0]);
+  $("#openNoteSide").onclick = (e) => openSheet(e.currentTarget, () => `<h2 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:20px;margin-bottom:10px">New field note</h2><input id="noteT" placeholder="Title" style="width:100%;height:42px;border-radius:14px;padding:0 14px;border:0;background:var(--surface-low);color:var(--ink);margin-bottom:10px" /><button class="pill-btn" id="saveNote" style="background:var(--primary);color:#fff;justify-content:center">Add to journal</button>`);
+  document.addEventListener("click", ({ target }) => {
+    if (target.id === "saveNote") {
+      const v = $("#noteT")?.value.trim(); if (!v) return;
+      entries.unshift({ id: `note-${Date.now()}`, kind: "note", title: v, sub: "Field note", time: "Just now", body: "Captured directly from floating sheet." });
+      renderEntries(); closeSheet(); soup("swooshUp"); toast("Saved field note");
+    }
+  });
+  document.querySelectorAll("#filterBar button").forEach((b) => {
+    b.onclick = () => { activeFilter = b.dataset.filter; document.querySelectorAll("#filterBar button").forEach((x) => x.classList.toggle("on", x === b)); soup("detent"); renderEntries(); };
+  });
+
+  /* ---------- Mode Switch & Theme & Animate Wave ---------- */
+  document.querySelectorAll("#modeBar button").forEach((btn) => {
+    btn.onclick = () => {
+      mode = btn.dataset.mode;
+      document.querySelectorAll("#modeBar button").forEach((b) => b.classList.toggle("on", b === btn));
+      document.querySelectorAll(".surface-target").forEach((el) => { el.classList.remove("gl-tactile", "gl-frosted", "gl-refracted", "gl-solid"); el.classList.add(`gl-${mode}`); });
+      soup("detent"); toast(`${btn.textContent} optics active`);
+    };
+  });
+  $("#themeBtn").onclick = () => { document.body.classList.toggle("light"); soup("detent"); };
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let lastWavePaint = 0;
+  (function driftWave(now = 0) {
+    if (reduceMotion) return;
+    if (!document.hidden && now - lastWavePaint >= 36) {
+      lastWavePaint = now;
+      const t = now * 0.00048;
+      $("#wave-turb")?.setAttribute("baseFrequency", `${(0.004 + Math.sin(t) * 0.0014).toFixed(5)} ${(0.025 + Math.cos(t * 0.72) * 0.005).toFixed(5)}`);
+    }
+    requestAnimationFrame(driftWave);
+  })();
+
+  /* ---------- Haptics Grid ---------- */
+  Object.entries(recipes).forEach(([key, r]) => {
+    const b = document.createElement("button"); b.className = "haptic-btn gl-solid";
+    b.innerHTML = `<strong>${r.label}</strong><span>${r.sub}</span>`;
+    b.onclick = () => { soup(key); toast(r.label); };
+    $("#hapticGrid").append(b);
+  });
+  $("#audioSwitch").onclick = () => { audioPreview = !audioPreview; $("#audioSwitch").setAttribute("aria-checked", String(audioPreview)); soup("detent"); };
+
+  /* ---------- Curved 3D Peek Wheel & Tabs ---------- */
+  const peek = $("#peek"), wheel = $("#wheel"); let spot = "";
+  const cards = [["Tactile Hybrid", "Borderless frost + edge refraction"], ["Goldilocks Soup", "7–14ms LRA pulses with breathing gaps"], ["Origin-Morph", "Floating bottom sheets anchored in viewport"]];
+  function curve() {
+    const half = wheel.clientHeight / 2;
+    wheel.querySelectorAll("article").forEach((item) => {
+      const d = Math.max(-1, Math.min(1, (item.offsetTop + item.offsetHeight / 2 - wheel.scrollTop - half) / (half * 0.8)));
+      item.style.transform = `perspective(700px) translateY(${-d * Math.abs(d) * 28}px) rotateX(${-d * 56}deg) scale(${1 - Math.abs(d) * 0.16})`;
+      item.style.opacity = String(1 - d * d * 0.72);
+    });
+  }
+  function openPeek(src) {
+    const r = src.getBoundingClientRect(); spot = `at ${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
+    wheel.innerHTML = cards.map(([t, s]) => `<article><strong>${t}</strong><small>${s}</small></article>`).join("");
+    peek.style.display = "block"; wheel.scrollTop = wheel.children[1].offsetTop - wheel.clientHeight / 2 + 42; curve();
+    peek.animate([{ clipPath: `circle(22px ${spot})` }, { clipPath: `circle(150% ${spot})` }], { duration: 340, easing: "cubic-bezier(0.22,1,0.3,1)" });
+    soup("swooshUp");
+  }
+  function closePeek() {
+    if (peek.style.display !== "block") return;
+    const anim = peek.animate([{ clipPath: `circle(150% ${spot})` }, { clipPath: `circle(0px ${spot})` }], { duration: 240, easing: "cubic-bezier(0.22,1,0.3,1)", fill: "forwards" });
+    anim.onfinish = () => { anim.cancel(); peek.style.display = "none"; };
+    soup("swooshDown");
+  }
+  wheel.addEventListener("scroll", curve, { passive: true });
+  $("#peekBtn").onclick = (e) => openPeek(e.currentTarget);
+  $("#openPeekSide").onclick = (e) => openPeek(e.currentTarget);
+  $("#peekClose").onclick = closePeek;
+  document.querySelectorAll("[data-tab]").forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", b === btn));
+      document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${btn.dataset.tab}`));
+      scrollTo(0, 0); soup("detent");
+    };
+  });
+</script>
+</body>
+</html>
