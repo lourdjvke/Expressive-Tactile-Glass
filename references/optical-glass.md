@@ -36,21 +36,23 @@ to gracefully dissolve artwork into refracted light instead of a flat linear gra
 - **Keep view transitions opacity-only:** Never animate ancestor `filter: blur()` or `transform: scale()` over descendants that use `backdrop-filter`, or glass cards will flash/tear during page switches.
 - **Low-power toggle:** Offer a `.gl-solid` flat tonal mode that swaps optical glass off while keeping every M3 Expressive spring curve, shape token, and origin-morph animation intact.
 
-## 5. Tactile Color (Unified Real SVG RGB-Spectrum Refraction)
+## 5. Tactile Color (Crisp Refracted Colored Glass — Not Gradients)
 
-**Tactile Color** keeps the host strictly flat (zero bevels, zero gloss, zero drop shadows) and runs the **exact same real `#gl-refract-chroma` RGB-split displacement** across **surfaces, text, Material Symbol icons, borders, morphing shapes, loaders, empty states, and wavy progress bars** with a live tunable refraction dial (`0` flat → `1` balanced default → `2` vivid liquid):
+**Tactile Color** keeps the host strictly flat (zero bevels, zero gloss, zero drop shadows) and avoids the common mistake of blurry radial gradients (`blur(10px)` destroys refraction!). Instead, it feeds **structured tilted glass planes, fluted optical ribs, and curved caustic light filaments** into an anisotropic `#gl-refract-chroma` RGB-split displacement (`baseFrequency="0.016 0.032"`, `scale = 36 / 20 / 5 × level`, ultra-low post-blur `0.35–0.84px`) across **surfaces, text, Material Symbol icons, borders, morphing shapes, loaders, empty states, wavy progress bars, and sliders**:
 
 1. **Arbitrary Class Syntax (zero-config via JS observer + CSS):**
-   - Surfaces / bubbles / pills: `class="tactile-bg-[#1e88f5]"`
-   - Text & Material Symbol icons: `class="tactile-color-[#f20000]"` (alias `.tactile-text-[#f20000]`) — real inline SVG data-URI clipped to glyphs so edges remain 100% razor sharp
-   - Rounded borders / outlines: `class="tactile-border-[#7c3aed]"` — real inline SVG data-URI masked via `mask-composite: exclude`
-2. **SVG Morphing Shapes, Empty States, Loaders & Wavy Lines:**
-   - Wrap the `#gl-refract-chroma` radial-gradient field inside `<g clipPath="url(#...)">` (shapes/loaders) or `<g mask="url(#...)">` (wavy linear & circular progress strokes + stop dot + thumb).
-3. **Presets (light + dark aware):**
+   - Surfaces / bubbles / pills: `class="tactile-bg-[#1e88f5]"` (sets `--tc-bg-img` with `background-size: cover`, `filter: none`)
+   - Text & Material Symbol icons: `class="tactile-color-[#f20000]"` (alias `.tactile-text-[#f20000]`) — same crisp SVG data-URI clipped to glyphs so edges stay 100% razor sharp
+   - Rounded borders / outlines: `class="tactile-border-[#7c3aed]"` — same crisp SVG data-URI masked via `mask-composite: exclude`
+2. **SVG Morphing Shapes, Empty States, Loaders, Wavy Lines & Sliders:**
+   - Render `TactileGlass.buildTactileRawDataUri(hex, level)` inside `<image preserveAspectRatio="xMidYMid slice">` clipped by `<clipPath>` (shapes/loaders/thumbs) or `<mask>` (wavy linear & circular progress strokes + stop dot). Fast 60fps with 1:1 optical parity.
+3. **Expressive `<input type="range">` & `<progress>`:**
+   - Add `data-gl-thumb="morph"` (or `line`, `clover4`, `cookie9`, `softBurst`, `diamond`, `sunny`, `heart`) and `data-gl-color="#1e88f5"` on any native `<input type="range">`, or call `TactileGlass.enhanceRange(el, opts)`. Add `.gl-progress` on native `<progress>`.
+4. **Presets (light + dark aware):**
    - Backgrounds: `.tactile-bg-blue`, `.tactile-bg-blue-vivid`, `.tactile-bg-green`, `.tactile-bg-violet`, `.tactile-bg-coral`, `.tactile-bg-crimson`
    - Text & Icons: `.tactile-color-blue`, `.tactile-color-green`, `.tactile-color-violet`, `.tactile-color-coral`, `.tactile-color-crimson`, `.tactile-color-primary`
    - Borders: `.tactile-border-blue`, `.tactile-border-green`, `.tactile-border-violet`, `.tactile-border-coral`, `.tactile-border-crimson`, `.tactile-border-primary`
-4. **Live Refraction Dial:** Set `--tc-refract` (`0..2`) or call `TactileGlass.setTactileRefraction(level)` to scale `#gl-refract-chroma` R/G/B displacements (`42 / 30 / 18` × level) and regenerate cached SVG data-URIs live.
-5. **Borderless Flat Frost (`.gl-flat-frost`):** `blur(28px) saturate(1.85)` with `border: 0` and `box-shadow: none` for floating headers and composer docks.
+5. **Live Refraction Dial:** Set `--tc-refract` (`0..2`) or call `TactileGlass.setTactileRefraction(level)` to regenerate crisp SVG data-URIs and broadcast `"tactile-refraction-change"`.
+6. **Borderless Flat Frost (`.gl-flat-frost`):** `blur(28px) saturate(1.85)` with `border: 0` and `box-shadow: none` for floating headers and composer docks.
 6. **Strict Flat 2D / Clean Showcase Rule:** Zero fake phone bezels, zero glossy 3D bevels, minimal tags/pills, auto-morphing expressive shapes, and tall condensed display typography only on select focal anchors.
 
