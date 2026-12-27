@@ -12,7 +12,8 @@
 It is **not** glossy 3D glassmorphism, fake phone frames, or sticker-bordered translucent cards:
 
 - **Strictly Flat 2D:** Zero 3D bevels, zero plastic gloss, zero heavy drop shadows, and zero fake device bezels. Depth comes from tonal separation, saturation-boosted borderless frost (`blur` + `saturate(1.85–2.15)`), and real SVG pixel-displacement refraction.
-- **Unified Tactile Color:** Every surface (`.tactile-bg-[#hex]`), text & Material Symbol icon (`.tactile-color-[#hex]`), rounded border (`.tactile-border-[#hex]`), morphing shape, loader, empty state, and wavy progress bar shares the **exact same real SVG RGB-split refraction pipeline** (`#gl-refract-chroma`), clipped cleanly so glyph and shape edges stay razor-sharp. Dial refraction live from calm flat color (`0.00`) through balanced (`1.00`) to liquid dispersion (`2.00`).
+- **Crisp Refracted Tactile Color (Not Gradients):** Unlike smooth linear/radial gradients, every surface (`.tactile-bg-[#hex]`), text & Material Symbol icon (`.tactile-color-[#hex]`), rounded border (`.tactile-border-[#hex]`), morphing shape, loader, empty state, wavy progress bar, and slider thumb renders **skewed glass planes, fluted optical ribs, curved caustic filaments, and RGB dispersion fringes** through anisotropic `feDisplacementMap` with ultra-low post-blur (`0.35–0.84px`). Dial refraction live from calm flat color (`0.00`) through balanced glass (`1.00`) to liquid prism (`2.00`).
+- **Expressive Progress Bars & `<input type="range">` Twist:** Standard Material 3 Expressive wavy progress bars and native HTML `<input type="range">` sliders can keep the classic `"line"` handle, swap to any M3E shape (`clover4`, `cookie9`, `softBurst`, `diamond`, `sunny`, `heart`), or use `data-gl-thumb="morph"` to **spin-morph across a shape set** as you drag.
 - **Motion That Connects Origin to Destination:** Floating bottom sheets pour directly out of the tapped element using spring physics and stay clamped strictly inside the viewport with zero blurred compositor residue.
 - **Goldilocks Haptics:** Multi-pulse LRA vibration curves tuned between `7–14ms` pulse widths and `14–30ms` decay gaps so taps feel physical without disappearing or rattling.
 
@@ -105,8 +106,10 @@ tactile-glass/
    Floating menus always stay strictly within `[12px, vw - 12px] × [12px, vh - 12px]` with automatic vertical flipping.
 6. **Goldilocks LRA Haptic Soup:**  
    Modulates both pulse width (7–14ms) and decay gaps (14–30ms) along mathematical curves, avoiding dry clicks and harsh rattles.
-7. **Tactile Color (Surfaces, Text, Icons, Borders, Shapes & Waves):**  
-   Every flat accent shares the same real SVG RGB-split refraction (`#gl-refract-chroma`, `42 / 30 / 18 × level`): `.tactile-bg-[#1e88f5]` for surfaces, `.tactile-color-[#f20000]` for razor-sharp text & Material Symbol icons, `.tactile-border-[#7c3aed]` for masked rounded borders, and `<clipPath>` / `<mask>` for morphing shapes, empty states, loaders, and wavy progress bars. Dial live with `--tc-refract` or `TactileGlass.setTactileRefraction(0..2)`.
+7. **Crisp Refracted Tactile Color (Surfaces, Text, Icons, Borders, Shapes & Waves):**  
+   Structured caustic ribbons + fluted ribs + skewed planes run through anisotropic RGB-split displacement (`#gl-refract-chroma`, `36 / 20 / 5 × level`, low `0.35–0.84px` post-blur): `.tactile-bg-[#1e88f5]` for surfaces, `.tactile-color-[#f20000]` for razor-sharp text & Material Symbol icons, `.tactile-border-[#7c3aed]` for masked rounded borders, and `<image>` inside `<clipPath>` / `<mask>` for morphing shapes, empty states, loaders, wavy progress bars, and sliders. Dial live with `--tc-refract` or `TactileGlass.setTactileRefraction(0..2)`.
+8. **Expressive `<input type="range">` & `<progress>` Twist:**  
+   Add `data-gl-thumb="morph"` (or `clover4`, `cookie9`, `softBurst`, `diamond`, `sunny`, `heart`, `line`) and `data-gl-color="#1e88f5"` to any native `<input type="range">` — or call `TactileGlass.enhanceRange(el, { thumb: "morph", hex: "#1e88f5" })` — to keep native keyboard/touch/accessibility while rendering a wavy refracted track and spin-morphing shape handle. Use `.gl-progress` on native `<progress>` elements for crisp refracted glass fills.
 
 
 ---
